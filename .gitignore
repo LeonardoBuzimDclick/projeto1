@@ -1,0 +1,11 @@
+venv/
+.venv/
+venv1/
+.venv1/
+
+downloads/
+.downloads/
+logs/
+.logs/
+prints/
+.prints/

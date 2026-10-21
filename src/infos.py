@@ -42,9 +42,10 @@ if os.path.exists(f'{excelDirectory}/{today}') == False:
 
 WRITER = f'{excelDirectory}/{today}/{NOME_BOT}__{today}__{log_filename}.xlsx'
 # LISTAEMAIL = ['leonardo.buzim@dclick.com.br', 'fiscal@adtsa.com.br', 'felipe.henrik@adtsa.com.br', 'luis.cavalcante@adtsa.com.br']
-LISTAEMAIL = ['leonardo.buzim@dclick.com.br']
-LISTAEMAIL2 = ['leonardo.buzim@dclick.com.br']
-# LISTAEMAIL2 = ['suporte@dclick.com.br', 'luis.cavalcante@adtsa.com.br', 'michael.teixeira@dclick.com.br', 'gilberto.junior@dclick.com.br', 'franciscco.junior@dclick.com.br']
+# LISTAEMAIL = ['leonardo.buzim@dclick.com.br']
+# LISTAEMAIL2 = ['leonardo.buzim@dclick.com.br']
+LISTAEMAIL = ['leonardo.buzim@dclick.com.br', 'suporte@dclick.com.br', 'luis.cavalcante@adtsa.com.br', 'michael.teixeira@dclick.com.br', 'gilberto.junior@dclick.com.br', 'franciscco.junior@dclick.com.br']
+LISTAEMAIL2 = ['leonardo.buzim@dclick.com.br', 'suporte@dclick.com.br', 'luis.cavalcante@adtsa.com.br', 'michael.teixeira@dclick.com.br', 'gilberto.junior@dclick.com.br', 'franciscco.junior@dclick.com.br']
 
 
 login= "suporte@dclick.com.br"
@@ -88,9 +89,10 @@ class Listas ():
     }
 
 
-def show_exception_and_exit(exc_type, exc_value, tb):
+def show_exception_and_exit(exc_value):
 
-    logger.informar(exc_value, exc_info=(exc_type, exc_value, tb))
+    # logger.informar(exc_value, exc_info=(exc_type, exc_value, tb )) 
+    logger.informar(exc_value) 
     agora = datetime.now().strftime('%d/%m/%Y %H:%M:%S')
     pyautogui.screenshot().save(f"{screenshotsDirectory}/{log_filename}.png")
 

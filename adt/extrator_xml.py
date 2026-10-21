@@ -510,4 +510,10 @@ class LerXML:
             "quantidade": quantidade_total,
         }
 
+        # Gera item_01, item_02, ... (referência/código do item)
+        for i, item_xml in enumerate(itens, start=1):
+            chave = f"item_{i:02d}"
+            # Prioriza o código do produto (cProd) que é o que o Dealer usa como referência
+            dados[chave] = item_xml.get("codigo")
+
         return dados

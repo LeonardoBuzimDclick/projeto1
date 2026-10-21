@@ -40,7 +40,7 @@ def processos_webhook(linha_webhook):
     data_modificacao =  linha_webhook.webhook.atualizado_em
     data_chegada = linha_webhook.webhook.criado_em.strftime("%d%m%Y")
 
-    print('DADOS PROCESSO - WEBHOOK', id, dados)
+    # print('DADOS PROCESSO - WEBHOOK', id, dados)
 
     atividade_rpa = linha_webhook.holmes.obter_atividade(lambda a: a.name == "RPA" and a.status.lower().strip() == "opened")
     if not atividade_rpa:
@@ -125,6 +125,7 @@ def processos_webhook(linha_webhook):
 
         # Tenta primeiro a referência do DealerNet
         chave_origem = f"Item {i:02d} - Referencia do item no DealerNet. "
+        print('chave_')
         valor_item = dados.get(chave_origem)
 
         # Se não encontrou, tenta Item Consumo

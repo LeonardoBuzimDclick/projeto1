@@ -72,8 +72,9 @@ def dealer(item):
     sucesso = True
     cod_lancamento = 000000
 
-    '''navegador, resposta = processo_nf(navegador, item)
+    navegador, resposta = processo_nf(navegador, item)
     atualizar_item_recebidas_completo(item['check'], item)
+    
     if resposta == 'proxima':
         criar_e_preencher_excel(WRITER, 'INTERROMPIDO', [item['check'], 'Processar NF', item['id_pro'], 'INTERROMPIDA', 'NF não encontrada na etapa de Processar NF', item], ['CHECK', 'ETAPA', 'ID_PROCESSO', 'STATUS', 'MOTIVO', 'DADOS NF'])
         return resposta
@@ -87,6 +88,7 @@ def dealer(item):
 
     elif resposta == 'excecao':
         item['codigo_nf'] = cod_lancamento
+        item['erro'] = item['resultado_processamento']
         atualizar_item_recebidas(item['check'], {'status': 'excecao', 'resposta': item['resultado_processamento']})
         criar_e_preencher_excel(WRITER, 'INTERROMPIDO', [item['check'], 'Processar NF', item['id_pro'], 'Exceção ao Processar NF', f'Alerta Dealer: {item['resultado_processamento']}', item], ['CHECK', 'ETAPA', 'ID_PROCESSO', 'STATUS', 'MOTIVO', 'DADOS NF'])
         email_alerta(f'Informações NF: {item['check']}\nProcesso:{item['id_pro']}\nALERTA:{item['resultado_processamento']}', item['filial'])
@@ -97,17 +99,12 @@ def dealer(item):
 
     else:
         criar_e_preencher_excel(WRITER, 'SUCESSO', [item['check'], 'Processar NF', item['id_pro'], 'Processada', f'Mensagem Dealer: {item['resultado_processamento']}', item], ['CHECK', 'ETAPA', 'ID_PROCESSO', 'STATUS', 'MOTIVO', 'DADOS NF'])
-        pass'''
+        pass
 
     #-----------------------------------------------------
 
     navegador, resposta = lancamento_nf(navegador, item)
-    # navegador, resposta = lancamento_nf_comp(navegador, item)
     atualizar_item_recebidas_completo(item['check'], item)
-
-    # if resposta == 'proxima':
-    #     criar_e_preencher_excel(WRITER, 'INTERROMPIDO', [item['check'], 'Lançamento NF', item['id_pro'], 'INTERROMPIDA', 'NF não encontrada na etapa de Lançar NF', item], ['CHECK', 'ETAPA', 'ID_PROCESSO', 'STATUS', 'MOTIVO', 'DADOS NF'])
-    #     return
 
     if resposta == 'erro':
         item['codigo_nf'] = cod_lancamento
@@ -203,16 +200,15 @@ def login_dealer(cnpj):
 
 def processo_nf(navegador, item):
 
-
     if item['produto_consumo'] == 'Consumo (Itens de consumo interno)':
-    # if True:
         return processo_nf_avulso(navegador, item)
 
     elif item['produto_consumo'] ==  'Estoque (Itens de estoque para revender)':
         return processo_nf_produto(navegador, item)
+    
     else:
-        logger.informar("Produto Cnsumo não mapeado")
-        item['resultado_processamento'] = "Produto Cnsumo não mapeado"
+        logger.informar("Produto Consumo não mapeado")
+        item['resultado_processamento'] = "Produto Consumo não mapeado"
         return navegador, 'erro'
 
 
@@ -220,7 +216,6 @@ def processo_nf_avulso(navegador, item):
 
     dclick.dealernet.menus.selecionar_opcao_menu(navegador, ["XML - Importação", "Nota Fiscal de Item Avulso"], Localizadores_menus.INTEGRACAO)
 
-    # navegador = selec_nf_dealer_cadastro(navegador, '668373', '82.92')
     navegador = selec_nf_dealer_cadastro(navegador, item, True)
     if navegador == None:
         logger.informar('Avançando para próxima NF')
@@ -279,6 +274,7 @@ def processo_nf_avulso(navegador, item):
     navegador.encontrar("select#vDEPARTAMENTO_CODIGO").digitar('TEste')'''
 
     navegador, resposta = linhas_item_avulso(navegador, item)
+    navegador.alterar_timeout()
     if resposta == 'erro':
         return navegador, 'erro'
 
@@ -374,10 +370,12 @@ def processo_nf_avulso(navegador, item):
 
     # navegador.encontrar('input#vFLAGTODOS').clicar()
     caixa = navegador.encontrar('input#vISUTILIZAREGRATRIBUTOICMSPISCOFINS')
-    if caixa.selecionado:
+    if not caixa.selecionado:
         caixa.clicar()
 
+
     navegador.encontrar('input#IMGPROCESSAR').clicar() ###
+    sleep(5)
 
     elemento = navegador.encontrar("//table[@id='TABLE1']//span[@id='gxErrorViewer'][.//div[text()]]")
     #elemento.aguardar_visibilidade(15)
@@ -386,10 +384,11 @@ def processo_nf_avulso(navegador, item):
 
     item['resultado_processamento'] = resultado_final
 
-    if "Empresa não Aceita lançamento de Nota Fiscal de Compra sem Pedido" in resultado_final:
+    if "Empresa não Aceita lançamento de Nota Fiscal de Compra sem Pedido" in resultado_final or "Erro na emissão da nota fiscal" in resultado_final or 'Erro:' in resultado_final:
         return navegador, "excecao"
 
-    else: return navegador, 'sucesso'
+    else: 
+        return navegador, 'sucesso'
 
 
     pass
@@ -398,19 +397,28 @@ def processo_nf_avulso(navegador, item):
 def linhas_item_avulso(navegador, item):
 
     # sleep(30)
+    dados_nf = recuperar_doc_process(
+        item['id_pro'],
+        numero_nf=item['numero_da_nota'],
+        cnpj_fornecedor=item['cnpj_emissor'],
+    )
+
 
     linhas = navegador.procurar("//table[@id='GridintxmlContainerTbl']//tbody/tr")
-
+    navegador.alterar_timeout(20)
+    
     for i, linha in enumerate(linhas):
-        logger.informar(f'Linha Item Avukso {i+1} de {len(linhas)}')
+        logger.informar(f'Linha Item Avulso {i+1} de {len(linhas)}')
 
-        # chave_item = f"item_{i+1:02d}"
+        # chave_item = f"item_{i+1:02d}" #Foi solicitado extrair o xml mas chegaram a conclusão que o xml não serviria
         chave_item = f"item_01"
-        valor_item = item.get(chave_item)
+        valor_item = dados_nf.get(chave_item)
 
         if valor_item is None:
-            logger.alertar(f"Linha {i} não possui '{chave_item}' correspondente no item | Ignorando")
-            raise
+            logger.alertar(f"Linha {i+1} não possui Item correspondente no Dealer. Verificar Items Avulso enviados no Processo")
+            item['resultado_processamento'] = f"Linha {i+1} não possui Item correspondente no Dealer. Verificar Items Avulso enviados no Processo"
+            return navegador, 'erro'
+            
 
         btn_update = linha.encontrar(".//input[contains(@id,'UPDATE_')]")
 
@@ -442,16 +450,16 @@ def linhas_item_avulso(navegador, item):
         # if int(codigo_item_avulso.atributos["value"]) == 0:
         if True:
             logger.informar(f"Abrindo Codigo de Item")
+            codigo_item_avulso_select.hover()
             codigo_item_avulso_select.clicar()
             # codigo_item_avulso.limpar()
-            # codigo_item_avulso.digitar(valor_item)
-            # codigo_item_avulso.digitar('4')
 
             frame = navegador.encontrar('//html/body/div[4]/div[2]/iframe') #2
             navegador.alterar_frame(frame)
 
             logger.informar(f"Selecionando Codigo Item")
-            navegador.encontrar('input#vITEMAVULSO_DESCRICAOAUX').digitar(valor_item); sleep(3)
+            # navegador.encontrar('input#vITEMAVULSO_DESCRICAOAUX').digitar(valor_item); sleep(3)
+            navegador.encontrar('input#vITEMAVULSO_DESCRICAOAUX').digitar(item['item_consumo']); sleep(3) # adaptado padronizado
 
             try:
                 elemento = navegador.encontrar('input#vLINKSELECTION_0001')
@@ -483,6 +491,7 @@ def linhas_item_avulso(navegador, item):
             except:
                 logger.informar(f"Conta Gerencial não localizada: {item['conta_gerencial']}")
                 item['erro'] = f"Conta Gerencial não localizada: {item['conta_gerencial']}"
+                item['resultado_processamento'] = item['erro']
                 return navegador, 'erro'
 
             # navegador.driver.switch_to.parent_frame()
@@ -494,9 +503,7 @@ def linhas_item_avulso(navegador, item):
 
             departamento_selec = de_para_holmes(item["centro_de_custo"])
 
-            # departamento.select.select_by_visible_text('PECAS'); sleep(0.5)
             departamento.select.select_by_visible_text(departamento_selec); sleep(0.5)
-
 
 
         # btn_update.clicar()
@@ -643,6 +650,8 @@ def processo_nf_produto(navegador, item):
     if caixa.selecionado:
         caixa.clicar()
 
+    
+
     navegador.encontrar('input#IMGPROCESSAR').clicar() ###
 
     elemento = navegador.encontrar("//table[@id='TABLE1']//span[@id='gxErrorViewer'][.//div[text()]]")
@@ -652,7 +661,7 @@ def processo_nf_produto(navegador, item):
 
     item['resultado_processamento'] = resultado_final
 
-    if "Empresa não Aceita lançamento de Nota Fiscal de Compra sem Pedido" in resultado_final:
+    if "Empresa não Aceita lançamento de Nota Fiscal de Compra sem Pedido" in resultado_final or 'Erro:' in resultado_final:
         return navegador, "excecao"
 
     else: return navegador, 'sucesso'
@@ -662,8 +671,7 @@ def processo_nf_produto(navegador, item):
 
 def lancamento_nf(navegador, item):
 
-    # navegador, resultado = selec_nf_dealer_lancamento(navegador, '3028', '2250.00')
-    navegador, resultado = selec_nf_dealer_lancamento(navegador, item['numero_da_nota'], item['valor'], item['produto_consumo'])
+    navegador, resultado = selec_nf_dealer_lancamento(navegador, item['numero_da_nota'], item['valor'], item['produto_consumo'], item)
     if resultado == None:
         logger.informar(f'Nenhum resultado encontrado na etapa Confirmar NF')
         item['resultado_lancamento'] = 'Nenhum resultado encontrado na etapa Lançar NF'
@@ -674,15 +682,20 @@ def lancamento_nf(navegador, item):
         item['resultado_lancamento'] = 'Status de NF já "Emitida"'
         return navegador, 'tratada'
 
+    if resultado == 'erro':
+        return navegador, 'erro'
+
+
 
     navegador.encontrar("input#vNOTAFISCAL_DATACHEGADA").limpar()
-    navegador.encontrar("input#vNOTAFISCAL_DATACHEGADA").clicar()
+    # navegador.encontrar("input#vNOTAFISCAL_DATACHEGADA").clicar()
     sleep(0.3)
-    navegador.encontrar("input#vNOTAFISCAL_DATACHEGADA").digitar(item['data_chegada'])
+    # navegador.encontrar("input#vNOTAFISCAL_DATACHEGADA").digitar(item['data_chegada'])
+
     navegador.encontrar("input#vNOTAFISCAL_DATAMOVIMENTO").limpar()
-    navegador.encontrar("input#vNOTAFISCAL_DATAMOVIMENTO").clicar()
-    sleep(0.3)
-    navegador.encontrar("input#vNOTAFISCAL_DATAMOVIMENTO").digitar(item['data_chegada'])
+    # navegador.encontrar("input#vNOTAFISCAL_DATAMOVIMENTO").clicar()
+    # sleep(0.3)
+    # navegador.encontrar("input#vNOTAFISCAL_DATAMOVIMENTO").digitar(item['data_chegada'])
 
     campo_obs = navegador.encontrar("textarea#vNOTAFISCAL_OBSERVACAO")
     obs = campo_obs.texto
@@ -911,6 +924,7 @@ def lancamento_nf(navegador, item):
             if texto:
                 logger.informar(f"Mensagem {i}-{j}: {texto}")
                 resultado_final += f'\n{texto}\n'
+    
     if resultado_final.strip():
         item['resultado_processamento'] = resultado_final
         return navegador, 'erro'    
@@ -944,7 +958,73 @@ def lancamento_nf(navegador, item):
 
 
 
-def recuperar_doc_process(id_process, baixar = False):
+def recuperar_doc_process(id_process, baixar=False, numero_nf=None, cnpj_fornecedor=None):
+    caminho = f"C:\\dclick\\bots\\bot-lancamento-nfs-pecas-terceiros\\downloads\\{id_process}.xml"
+
+    # Cache hit — só lê, não baixa de novo
+    if os.path.exists(caminho) and os.path.getsize(caminho) > 0:
+        logger.informar(f"[recuperar_doc_process] XML já em disco: {caminho}")
+        if baixar: return caminho
+        return _ler_xml(caminho)
+
+    # Cache miss — descobre o document_id
+    documento_id = _resolver_document_id(id_process, numero_nf, cnpj_fornecedor)
+    if not documento_id:
+        logger.informar(f"[recuperar_doc_process] Nenhum XML localizável para {id_process}")
+        return None
+
+    url = acessar_documento(documento_id)
+    baixar_documento(caminho, url)
+
+    if baixar: return caminho
+    return _ler_xml(caminho)
+
+
+def _ler_xml(caminho):
+    xml = extrator_xml.LerXML(str(caminho))
+    dados = xml.encontrar_dados_xml()
+    logger.informar(f"XML lido com sucesso: {dados}")
+    return dados
+
+
+def _resolver_document_id(id_process, numero_nf=None, cnpj_fornecedor=None):
+    # 1) XML anexado ao processo
+    try:
+        url = f"https://app-api.holmesdoc.io/v1/processes/{id_process}/documents"
+        r = requests.get(url, headers={"api_token": TOKEN, "Content-Type": "application/json"})
+        r.raise_for_status()
+        for doc in r.json().get("documents", []):
+            if doc.get("file_name", "").lower().endswith(".xml"):
+                logger.informar(f"[processo] XML: {doc['document_id']}")
+                return doc["document_id"]
+    except Exception as e:
+        logger.informar(f"[processo] Falha listando docs: {e}")
+
+    # 2) Fallback: busca por NF + CNPJ
+    if numero_nf and cnpj_fornecedor:
+        logger.informar(f"[fallback] Buscando NF={numero_nf} / CNPJ={cnpj_fornecedor}")
+        doc = encontrar_documento(str(numero_nf), limpar_cnpj(cnpj_fornecedor))
+        if doc:
+            logger.informar(
+                f"[fallback] IDs do doc: "
+                f"document_id={doc.get('document_id')} | "
+                f"document_version_id={doc.get('document_version_id')} | "
+                f"id={doc.get('id')}"
+            )
+            # /v1/documents/{id} espera o document_id
+            doc_id = (
+                doc.get("document_id")
+                or doc.get("document_version_id")
+                or doc.get("id")
+            )
+            logger.informar(f"[fallback] XML via search: {doc_id}")
+            return doc_id
+
+    return None
+
+
+
+'''def recuperar_doc_process(id_process, baixar = False):
 
     url = f'https://app-api.holmesdoc.io/v1/processes/{id_process}/documents'
 
@@ -986,7 +1066,7 @@ def tratar_documento(id_process, id_doc, baixar):
     dados = xml.encontrar_dados_xml()
     logger.informar(f"XML lido com sucesso: {dados}")
 
-    return dados
+    return dados'''
 
 
 def acessar_documento(id_doc):
@@ -1017,10 +1097,63 @@ def baixar_documento(caminho, url):
 
 
 
+def buscar_documento_por_nf(numero_nf: str) -> list[dict]:
+    url = "https://app-api.holmesdoc.io/v2/search"
+    headers = {"api_token": TOKEN, "Content-Type": "application/json"}
+    body = {
+        "query": {
+            "from": 0, "size": 50, "context": "document",
+            "sort": "updated_at", "order": "desc",
+            "groups": [{
+                "match_all": True,
+                "terms": [{"value": numero_nf, "type": "match_phrase", "field": "_content"}],
+            }],
+        },
+        "trash": False, "deleted_by_me": False,
+    }
+    response = requests.post(url, json=body, headers=headers)
+    response.raise_for_status()
+    return response.json().get("docs", [])
+
+
+def get_prop(doc: dict, chave: str) -> str | None:
+    for prop in doc.get("props", []):
+        if prop["key"] == chave:
+            return prop["value"]
+    return None
+
+
+def limpar_cnpj(cnpj) -> str:
+    return "".join(filter(str.isdigit, str(cnpj)))
+
+
+def validar_documento(doc: dict, cnpj_esperado: str) -> bool:
+    cnpj = (
+        get_prop(doc, "cnpj_emitter")
+        or get_prop(doc, "cnpj")
+        or get_prop(doc, "14426fb0-0d02-11f1-883f-d3ae28fd94bb")
+    )
+    return limpar_cnpj(cnpj) == cnpj_esperado if cnpj else False
+
+
+def encontrar_documento(numero_nf: str, cnpj_esperado: str) -> dict | None:
+    docs = buscar_documento_por_nf(numero_nf)
+    logger.informar(f"[fallback] NF {numero_nf}: {len(docs)} doc(s) retornado(s) pelo search")
+    for i, doc in enumerate(docs):
+        logger.informar(f"[fallback] doc[{i}] keys={list(doc.keys())}")
+        logger.informar(f"[fallback] doc[{i}] props={doc.get('props')}")
+        logger.informar(f"[fallback] doc[{i}] id={doc.get('id') or doc.get('document_id') or doc.get('_id')}")
+        logger.informar(f"[fallback] doc[{i}] file_name={doc.get('file_name')}")
+        logger.informar(f"[fallback] doc[{i}] chave={doc.get('chave') or doc.get('access_key') or doc.get('nfe_key')}")
+        if validar_documento(doc, cnpj_esperado):
+            return doc
+    return None
+
+
 
 def lancamento_nf_comp(navegador, item):
 
-    dados_nf = recuperar_doc_process(item['id_pro']) ### retorno modificado para utilização em outto local
+    dados_nf = recuperar_doc_process(item['id_pro']) ### retorno modificado para utilização em outro local
 
     navegador.atualizar()
 
@@ -1061,11 +1194,11 @@ def lancamento_nf_comp(navegador, item):
     elemento.digitar(hoje)'''
 
 
-    elemento = navegador.encontrar("input#vNOTAFISCAL_DATACHEGADA") ###
-    logger.informar(f"Preenchendo - Data de Chegada")
-    elemento.clicar(); sleep(0.3)
-    # elemento.digitar(dados_nf["data_chegada"])
-    elemento.digitar(hoje)
+    # elemento = navegador.encontrar("input#vNOTAFISCAL_DATACHEGADA") ###
+    # logger.informar(f"Preenchendo - Data de Chegada")
+    # elemento.clicar(); sleep(0.3)
+    # # elemento.digitar(dados_nf["data_chegada"])
+    # elemento.digitar(hoje)
 
 
     elemento = navegador.encontrar("//img[@id='IMGPROMPTPESSOA']")
@@ -1912,7 +2045,7 @@ def de_para_holmes(valor: str) -> str:
         "Funilaria": "FUNILARIA E PINTURA",
         "Seguro": "VEICULOS NOVOS",
         "Financeiro": "ADMINISTRAÇAO - ADT",
-        "Jurídico": "JURIDICO",
+        "Jurídico": "ADMINISTRAÇAO",
         "RH": "ADMINISTRAÇAO",
         "Contabilidade": "ADMINISTRAÇAO - ADT",
         "DP": "ADMINISTRAÇAO - ADT",
@@ -2033,7 +2166,11 @@ def confirmar_nf(navegador, item):
 
 
 def importar_xml(navegador, item):
-    caminho = recuperar_doc_process(item['id_pro'], True)
+    caminho = recuperar_doc_process(
+        item['id_pro'], baixar=True,
+        numero_nf=item['numero_da_nota'],
+        cnpj_fornecedor=item['cnpj_emissor'],
+    )
     logger.informar(f'Arquivo salvo em: {caminho}')
 
     navegador.encontrar('input#IMAGE1').clicar()
@@ -2048,13 +2185,13 @@ def importar_xml(navegador, item):
     input_arquivo = navegador.encontrar('input[type="file"]')  # ajuste o seletor se houver mais de um
     input_arquivo.digitar(caminho)
 
-    navegador.driver.switch_to.parent_frame()
+    navegador.driver.switch_to.parent_frame(); sleep(0.3)
 
     navegador.encontrar('input#TRN_ENTER').aguardar_clicavel(30); sleep(0.3)
     navegador.encontrar('input#TRN_ENTER').clicar()
     navegador.encontrar('input#TRN_CANCEL').clicar()
 
-    selec_nf_dealer_cadastro(navegador, item, False)
+    return selec_nf_dealer_cadastro(navegador, item, False)
     pass
 
 
@@ -2071,8 +2208,6 @@ def selec_nf_dealer_cadastro(navegador, item, importar = False):
     navegador.alterar_timeout()
 
 
-    # return navegador
-
     navegador.encontrar('input#vINTEGRACAOXMLNF_NUMERONF').limpar()
     navegador.encontrar('input#vINTEGRACAOXMLNF_NUMERONF').digitar(item['numero_da_nota'])
 
@@ -2082,7 +2217,7 @@ def selec_nf_dealer_cadastro(navegador, item, importar = False):
     with tabela.aguardar_staleness():
         navegador.encontrar('input#IMAGE2').clicar()
 
-
+    encontrada = False
     total_pag = int(navegador.encontrar("#span_vTOTALPAG").texto)
     atual_pag = int(navegador.encontrar("#span_vPAGINA_NUM02").texto)
 
@@ -2106,7 +2241,7 @@ def selec_nf_dealer_cadastro(navegador, item, importar = False):
 
                 return None
             else:
-                importar_xml(navegador, item)
+                return importar_xml(navegador, item)
         navegador.alterar_timeout()
 
 
@@ -2140,6 +2275,7 @@ def selec_nf_dealer_cadastro(navegador, item, importar = False):
             # if round(float(valor.replace('.', '').replace(',', '.')), 2) == round(float(valor_nf), 2): ### COMPARAR VALOR
             if int(numero_nf) == int(item['numero_da_nota']) and round(float(valor.replace('.', '').replace(',', '.')), 2) == round(float(item['valor']), 2):
                 linha.encontrar(".//img[contains(@id,'vBTITENS_')]").clicar()
+                encontrada = True
                 return navegador
 
         if total_pag == atual_pag:
@@ -2150,12 +2286,15 @@ def selec_nf_dealer_cadastro(navegador, item, importar = False):
             navegador.encontrar("#IMGPAGENEXT").clicar()
             logger.informar('Clicando proxima pagina')
 
+    if encontrada is False:
+        return importar_xml(navegador, item)
+
     pass
 
 
 
 
-def selec_nf_dealer_lancamento(navegador, nf, valor_nf, produto_consumo):
+def selec_nf_dealer_lancamento(navegador, nf, valor_nf, produto_consumo, item):
 
     navegador.atualizar()
 
@@ -2228,11 +2367,38 @@ def selec_nf_dealer_lancamento(navegador, nf, valor_nf, produto_consumo):
             if status=='Emitida':
                 logger.informar('NF já emitida')
                 # return navegador, "tratada" ###
-            editar.clicar()
-            return navegador, True
+                editar.clicar()
+                navegador, retorno = buscar_erro_entrada_nf(navegador, item)
+                if retorno == 'erro':
+                    return navegador, 'erro'
+                return navegador, True
+            elif status == 'Cancelada':
+                logger.informar('NF cancelada')
+                return navegador, None
 
+    return navegador, None
 
     pass
+
+
+def buscar_erro_entrada_nf(navegador, item):
+    navegador.alterar_timeout(3)
+    erros = navegador.procurar('span#gxErrorViewer div')
+    if erros:
+        textos = 'ERRO AO ACESSAR NF:'
+        textos += " | ".join([erro.texto for erro in erros])
+        logger.informar(f'Erros na tela: {textos}')
+
+        elemento = navegador.encontrar("input#FECHAR")
+        logger.informar(f"Clicando Fechar")
+        elemento.clicar(); sleep(3)
+
+        item['resultado_processamento'] = textos
+
+        navegador.alterar_timeout()
+        return navegador, 'erro'
+    navegador.alterar_timeout()
+    return navegador, True
 
 
 
@@ -2250,7 +2416,8 @@ def linhas_pedido(navegador, item):
 
         if valor_item is None:
             logger.alertar(f"Linha {i} não possui '{chave_item}' correspondente no item | Ignorando")
-            raise
+            retorno = f"Erro: Linha {i+1} não possui Item correspondente no Dealar. Verificar Items Avulso enviados no Processo"
+            return retorno, navegador
 
         codigo_xml = linha.encontrar(".//span[contains(@id,'PRODUTOCODXML')]").texto
         codigo     = linha.encontrar(".//span[contains(@id,'PRODUTOCOD_')]").texto
@@ -2279,8 +2446,8 @@ def linhas_pedido(navegador, item):
                 elemento.clicar(); sleep(0.3)
             except:
                 erro = f'Erro: Codigo XML não disponível para seleção: {valor_item}'
-                item['erro'] = erro
-                matar_chrome()
+                # item['erro'] = erro
+                # matar_chrome()
                 return erro, False
 
             navegador.driver.switch_to.default_content(); sleep(1)
@@ -2300,7 +2467,6 @@ def linhas_pedido(navegador, item):
             return 'continuar', navegador
 
         try:
-            #if filial gm
             elemento = linha.encontrar(".//select[contains(@id,'PEDIDOCOMPRACOD')]")
             selecionado = False
             for opcao in elemento.select.options:
@@ -2319,12 +2485,12 @@ def linhas_pedido(navegador, item):
                         opcao.click()
                         pedido_encontrado = opcao.text
                         break
-            #if filial not gm selecionar primeira opção
+        
         except:
             n_pedido_encontrado = linha.encontrar(".//span[contains(@id,'PEDIDOCOMPRACOD')]")
             n_pedido_encontrado.aguardar_visibilidade(5)
             pedido_encontrado = n_pedido_encontrado.texto
-        # botão / status
+        
         btn = linha.encontrar(".//img[contains(@id,'vBTPROCESSAR')]")
         status = btn.atributos.get("title", "")
 
@@ -2339,11 +2505,7 @@ def linhas_pedido(navegador, item):
         }
 
         logger.informar(dados)
-        #if codigo == codigo_xml.strip(): pass
 
-    # if cont == 0: ### apenas para teste
-    #     matar_chrome()
-    #     return 'prox'
 
     return 'fim', navegador
 

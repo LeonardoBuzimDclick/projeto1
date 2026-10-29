@@ -14,14 +14,9 @@ def main_processamento(lista_webhook: list, transaction: Transaction):
     ps1_path = r"C:\dclick\bots\dclick-webhook-notificacao-holmes\scripts\run.ps1" ###GARANTIR WEBHOOK SEMPRE ABERTO
     subprocess.Popen(["powershell", "-ExecutionPolicy", "Bypass", "-File", ps1_path])
 
-    # logger.informar(f'Total de Processos {len(lista_webhook)}')
-
-    # lista_webhook = list(recebidas.find({'webhook_dados.id_pro': "6a03591fea2bd9a55fc39171"}))
-    # logger.informar(resultado1)
 
     for i, item in enumerate(lista_webhook):
         logger.informar(f' ----- INICIANDO PROCESSO {i+1} de {len(lista_webhook)} - {item}')
-        # if item['produto_consumo'] != 'Consumo (Itens de consumo interno)': continue
 
         numero_nf = item["numero_da_nota"]
         cnpj = str(item["cnpj_emissor"]).replace('.', '').replace('-', '').replace('/', '')

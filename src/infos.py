@@ -5,6 +5,7 @@ from dclick.email import notificar_email_simples
 # from dclick.holmes.webhook import remover_webhook_direto
 from adt import extrator_xml, extrair_processos
 from src.banco import *
+from src.config import get, get_lista
 
 import os
 from datetime import datetime
@@ -29,7 +30,20 @@ logging.getLogger('CSSUTILS').setLevel(logging.CRITICAL)
 
 
 
-NOME_BOT = 'Lançamento_de_Nfs_Terceiros'
+# NOME_BOT = 'Lançamento_de_Nfs_Terceiros'
+
+# ---------- carregado do config.ini ----------
+NOME_BOT = get("geral", "nome_bot", default="Lançamento_de_Nfs_Terceiros")
+TOKEN    = get("holmes", "token")
+
+login    = get("email", "login")
+password = get("email", "password")
+yag      = yagmail.SMTP(user=login, password=password)
+
+LISTAEMAIL  = get_lista("email", "destinatarios_erro")
+LISTAEMAIL2 = get_lista("email", "destinatarios_alerta")
+# --------------------------------------------
+
 logger = MainLogger(NOME_BOT).inicializar_logger()
 baseDirectory = os.getcwd()
 excelDirectory = f'{baseDirectory}/adt/relatorios'
@@ -41,21 +55,14 @@ if os.path.exists(f'{excelDirectory}/{today}') == False:
     os.makedirs(f'{excelDirectory}/{today}')
 
 WRITER = f'{excelDirectory}/{today}/{NOME_BOT}__{today}__{log_filename}.xlsx'
-# LISTAEMAIL = ['leonardo.buzim@dclick.com.br', 'fiscal@adtsa.com.br', 'felipe.henrik@adtsa.com.br', 'luis.cavalcante@adtsa.com.br']
-# LISTAEMAIL = ['leonardo.buzim@dclick.com.br']
-# LISTAEMAIL2 = ['leonardo.buzim@dclick.com.br']
-LISTAEMAIL = ['leonardo.buzim@dclick.com.br', 'suporte@dclick.com.br', 'luis.cavalcante@adtsa.com.br', 'michael.teixeira@dclick.com.br', 'gilberto.junior@dclick.com.br', 'franciscco.junior@dclick.com.br']
+
+'''LISTAEMAIL = ['leonardo.buzim@dclick.com.br', 'suporte@dclick.com.br', 'luis.cavalcante@adtsa.com.br', 'michael.teixeira@dclick.com.br', 'gilberto.junior@dclick.com.br', 'franciscco.junior@dclick.com.br']
 LISTAEMAIL2 = ['leonardo.buzim@dclick.com.br', 'suporte@dclick.com.br', 'luis.cavalcante@adtsa.com.br', 'michael.teixeira@dclick.com.br', 'gilberto.junior@dclick.com.br', 'franciscco.junior@dclick.com.br']
-
-
 login= "suporte@dclick.com.br"
 password= "vanxhewjbhhuyoly"
 yag = yagmail.SMTP(user=login, password=password)
-
-
-
 TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoiNjdlNWFmYTcxYzI3MmJlYTBhMGRlZmJkIiwiaWF0IjoxNzQzMTA1OTU5fQ.YoITYNmT4wutsjwv1i31a34qUcz8_nyyP9CiHzcWSO4"
-
+'''
 
 
 class Localizadores_menus (Enum):
@@ -94,7 +101,7 @@ def show_exception_and_exit(exc_value):
     # logger.informar(exc_value, exc_info=(exc_type, exc_value, tb )) 
     logger.informar(exc_value) 
     agora = datetime.now().strftime('%d/%m/%Y %H:%M:%S')
-    pyautogui.screenshot().save(f"{screenshotsDirectory}/{log_filename}.png")
+    pyautogui.screenshot().save(f"{screenshotsDirectory}/{agora}.png")
 
     with open(f'{baseDirectory}\\EMAIL\\emailErro.html', 'r', encoding='utf-8') as fileError:
         templateError = fileError.read()

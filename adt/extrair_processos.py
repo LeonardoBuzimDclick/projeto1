@@ -7,26 +7,12 @@ from datetime import datetime
 def resgatar_processos_holmes():
 
     processos = ProcessoWebhook.obter_processos_servico()
-    #processos = [[processo.holmes.id, processo.webhook.id_webhook] for processo in processos]
-    # processos = [
-    #     processos_webhook(processo)
-    # for processo in processos]
-    # print(f'---- Processos Brutos: {processos}')
     
-
     processos = [
         resultado
         for processo in processos
         if (resultado := processos_webhook(processo)) is not None
     ]
-
-    # bot.logger.informar(f"Encontrado '{len(processos)}' processos(s) de serviço: {processos}")
-    # if not processos: return dclick.email.notificar_email_simples(
-    #     NOME_BOT, "sucesso",
-    #     "Fluxo executado com sucesso",
-    #     "Nenhum processo encontrado"
-    # )
-
     
     return processos
 
@@ -46,7 +32,6 @@ def processos_webhook(linha_webhook):
     if not atividade_rpa:
         return None
     id_atv = atividade_rpa.id
-    # id_atv =  linha_webhook.atividade_aberta.id
 
     resultado = {
     "id_pro": id,
@@ -137,8 +122,6 @@ def processos_webhook(linha_webhook):
 
         resultado[chave_destino] = valor_item
 
-
     #logger.informar(f'{resultado}')
-
     return resultado
 

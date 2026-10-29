@@ -1,5 +1,7 @@
 from src.infos import *
+from src.config import get 
 import functools
+from decimal import Decimal, ROUND_HALF_UP
 
 
 def retry(vezes=3, espera=2):
@@ -121,28 +123,6 @@ def dealer(item):
 
     #-----------------------------------------------------
 
-    '''navegador, resposta  = confirmar_nf(navegador, item)
-    atualizar_item_recebidas_completo(item['check'], item)
-
-    # if resposta == 'proxima':
-    #     criar_e_preencher_excel(WRITER, 'INTERROMPIDO', [item['check'], 'Confirmar NF', item['id_pro'], 'INTERROMPIDA', 'NF não encontrada na etapa de Confirmar NF', item], ['CHECK', 'ETAPA', 'ID_PROCESSO', 'STATUS', 'MOTIVO', 'DADOS NF'])
-    #     return
-
-    if resposta == 'erro':
-        item['erro'] = item['resultado_confirmar']
-        atualizar_item_recebidas(item['check'], {'status': 'erro', 'resposta': item['resultado_confirmar']})
-        criar_e_preencher_excel(WRITER, 'ERRO', [item['check'], 'Confirmar NF', item['id_pro'], 'Erro ao Confirmar NF', f'Alerta Dealer: {item['resultado_confirmar']}', item], ['CHECK', 'ETAPA', 'ID_PROCESSO', 'STATUS', 'MOTIVO', 'DADOS NF'])
-        return False
-
-    elif resposta == 'nenhuma':
-        item['erro'] = item['resultado_confirmar']
-        atualizar_item_recebidas(item['check'], {'status': 'interrompida', 'resposta': item['resultado_confirmar']})
-        criar_e_preencher_excel(WRITER, 'INTERROMPIDA', [item['check'], 'Confirmar NF', item['id_pro'], 'Interrompido', item['resultado_confirmar'], item], ['CHECK', 'ETAPA', 'ID_PROCESSO', 'STATUS', 'MOTIVO', 'DADOS NF'])
-        return False
-
-    else:
-        criar_e_preencher_excel(WRITER, 'SUCESSO', [item['check'], 'Confirmar NF', item['id_pro'], 'Confirmada', f'Mensagem Dealer: {item['resultado_confirmar']}', item], ['CHECK', 'ETAPA', 'ID_PROCESSO', 'STATUS', 'MOTIVO', 'DADOS NF'])'''
-
 
     return sucesso
 
@@ -152,7 +132,12 @@ def dealer(item):
 def login_dealer(cnpj):
 
     navegador = bot.navegador.Chrome(60)
-    dclick.dealernet.login(navegador, 'JARVIS.DCLICK2', 'Adtsa2025!@#1')
+    # dclick.dealernet.login(navegador, 'JARVIS.DCLICK2', 'Adtsa2025!@#1')
+    dclick.dealernet.login(
+        navegador,
+        get("dealernet", "usuario"),
+        get("dealernet", "senha"),
+    )
 
     navegador.focar_aba(titulo='DealerNet WF')
 
@@ -218,60 +203,11 @@ def processo_nf_avulso(navegador, item):
 
     navegador = selec_nf_dealer_cadastro(navegador, item, True)
     if navegador == None:
-        logger.informar('Avançando para próxima NF')
-        # criar_e_preencher_excel(WRITER, 'ERRO', [check, modo, 'SERA REPROCESSADA', 'INTERROMPIDA', 'ERRO: NF NÃO ENCONTRADA NO DEALER', dados_xml], ['CHECK', 'MODALIDADE', 'ID_PROCESSO', 'STATUS', 'MOTIVO', 'DADOS NF'])
-        return navegador, 'proxima'
+        logger.informar(f'Erro Cadastro: Nenhum resultado de NF encontrado depois de importar xml.')
+        item['resultado_processamento'] = 'Erro Cadastro: Nenhum resultado de NF encontrado depois de importar xml.'
+        return navegador, 'erro'
 
     sleep(2)
-
-    '''# navegador.encontrar("input#vITEMAVULSO_CODIGO").digitar('TEste')
-    navegador.encontrar("//img[@id='PROMPT_ITEMAVULSO_CODIGO']").clicar()
-    context = navegador.encontrar("//html/body/div[4]/div[2]/iframe")
-    navegador.alterar_frame(context); sleep(1)
-
-    elemento = navegador.encontrar('input#vITEMAVULSO_DESCRICAO')
-    logger.informar(f"Preenchendo - Item do produro")
-    elemento.clicar(); sleep(0.3)
-    elemento.digitar('teste'); sleep(1)
-
-    try:
-        navegador.encontrar("input#vLINKSELECTION_0001").aguardar_visibilidade(6)
-        elemento = navegador.encontrar("input#vLINKSELECTION_0001")
-        logger.informar(f"Selecionando codigo XML {valor_item}")
-        elemento.clicar(); sleep(0.3)
-    except:
-        erro = f'Erro: Codigo XML não disponível para seleção: {valor_item}'
-        item['erro'] = erro
-        matar_chrome()
-        return erro, False
-
-    # navegador.encontrar("input#vCONTAGERENCIAL_CODIGO").digitar('TEste')
-    navegador.encontrar("//img[@id='PROMPT_CONTAGERENCIAL_CODIGO_CONTAGERENCIAL_DESCRICAO']").clicar()
-    context = navegador.encontrar("//html/body/div[4]/div[2]/iframe")
-    navegador.alterar_frame(context); sleep(1)
-
-    elemento = navegador.encontrar('input#vCONTAGERENCIAL_IDENTIFICADOR')
-    logger.informar(f"Preenchendo - Item do produro")
-    elemento.clicar(); sleep(0.3)
-    elemento.digitar('teste'); sleep(1)
-
-    try:
-        navegador.encontrar("input#vLINKSELECTION_0001").aguardar_visibilidade(6)
-        elemento = navegador.encontrar("input#vLINKSELECTION_0001")
-        logger.informar(f"Selecionando codigo XML {valor_item}")
-        elemento.clicar(); sleep(0.3)
-    except:
-        erro = f'Erro: Codigo XML não disponível para seleção: {valor_item}'
-        item['erro'] = erro
-        matar_chrome()
-        return erro, False
-
-    navegador.encontrar("input#vSELVEICULO_CHASSI").digitar('TEste')
-
-    navegador.encontrar('select#vDEPARTAMENTO_CODIGO').select.select_by_visible_text('PECAS'); sleep(0.5)
-
-
-    navegador.encontrar("select#vDEPARTAMENTO_CODIGO").digitar('TEste')'''
 
     navegador, resposta = linhas_item_avulso(navegador, item)
     navegador.alterar_timeout()
@@ -307,8 +243,6 @@ def processo_nf_avulso(navegador, item):
 
         item['resultado_processamento'] = erro
 
-        # matar_chrome()
-
         return navegador, "erro"
 
     navegador.encontrar('input#NATOPE').clicar()
@@ -318,8 +252,6 @@ def processo_nf_avulso(navegador, item):
     navegador.encontrar('input#CONFIRMAR').clicar()
 
     navegador.driver.switch_to.parent_frame(); sleep(0.5)
-    # frame = navegador.encontrar("") #1
-    #navegador.alterar_frame("//html/body/div[2]/div[3]/div[2]/div[1]/div/div/div/iframe")
 
     navegador.encontrar('input#TIPODOC').clicar()
     frame = navegador.encontrar('//html/body/div[4]/div[2]/iframe') #2
@@ -345,10 +277,8 @@ def processo_nf_avulso(navegador, item):
         item['erro'] = f"Conta Gerencial não localizada: {item['conta_gerencial']}"
         return navegador, 'erro'
 
-    # navegador.driver.switch_to.parent_frame()
 
     navegador.driver.switch_to.default_content(); sleep(1)
-    # bot.teclado.apertar("tab")
     context = navegador.encontrar("//html/body/div[2]/div[3]/div[2]/div[1]/div/div/div/iframe") #1
     navegador.alterar_frame(context)
 
@@ -359,16 +289,7 @@ def processo_nf_avulso(navegador, item):
 
     navegador.encontrar('select#vAGENTECOBRADOR_CODIGO').select.select_by_visible_text("CARTEIRA")
 
-    # navegador.encontrar('select#vTRIBUTOICMSST').select.select_by_visible_text("123 ICMS ST - COMPRA PECAS")
-    # navegador.encontrar('select#vTRIBUTOICMSNORMAL').select.select_by_visible_text("147 ICMS NORMAL - COMPRA PECAS")
 
-    # try: 
-    #     navegador.alterar_timeout(5)
-    #     navegador.encontrar('select#vNOTAFISCALITEM_ESTOQUECOD').select.select_by_visible_text("PE - PEÇAS E ACESSÓRIOS")
-    # except: pass
-    # navegador.alterar_timeout()
-
-    # navegador.encontrar('input#vFLAGTODOS').clicar()
     caixa = navegador.encontrar('input#vISUTILIZAREGRATRIBUTOICMSPISCOFINS')
     if not caixa.selecionado:
         caixa.clicar()
@@ -378,7 +299,6 @@ def processo_nf_avulso(navegador, item):
     sleep(5)
 
     elemento = navegador.encontrar("//table[@id='TABLE1']//span[@id='gxErrorViewer'][.//div[text()]]")
-    #elemento.aguardar_visibilidade(15)
     resultado_final = elemento.texto
     logger.informar(f"Feedback final Cadastro: { resultado_final }")
 
@@ -396,7 +316,6 @@ def processo_nf_avulso(navegador, item):
 
 def linhas_item_avulso(navegador, item):
 
-    # sleep(30)
     dados_nf = recuperar_doc_process(
         item['id_pro'],
         numero_nf=item['numero_da_nota'],
@@ -410,7 +329,6 @@ def linhas_item_avulso(navegador, item):
     for i, linha in enumerate(linhas):
         logger.informar(f'Linha Item Avulso {i+1} de {len(linhas)}')
 
-        # chave_item = f"item_{i+1:02d}" #Foi solicitado extrair o xml mas chegaram a conclusão que o xml não serviria
         chave_item = f"item_01"
         valor_item = dados_nf.get(chave_item)
 
@@ -447,18 +365,15 @@ def linhas_item_avulso(navegador, item):
 
         logger.informar(f"Cod Item Localizado: {codigo_item_avulso.atributos["value"]}")
 
-        # if int(codigo_item_avulso.atributos["value"]) == 0:
         if True:
             logger.informar(f"Abrindo Codigo de Item")
             codigo_item_avulso_select.hover()
             codigo_item_avulso_select.clicar()
-            # codigo_item_avulso.limpar()
 
             frame = navegador.encontrar('//html/body/div[4]/div[2]/iframe') #2
             navegador.alterar_frame(frame)
 
             logger.informar(f"Selecionando Codigo Item")
-            # navegador.encontrar('input#vITEMAVULSO_DESCRICAOAUX').digitar(valor_item); sleep(3)
             navegador.encontrar('input#vITEMAVULSO_DESCRICAOAUX').digitar(item['item_consumo']); sleep(3) # adaptado padronizado
 
             try:
@@ -470,10 +385,8 @@ def linhas_item_avulso(navegador, item):
                 item['erro'] = f"Codigo Item não localizado: {valor_item}"
                 return navegador, 'erro'
 
-            # navegador.driver.switch_to.parent_frame()
 
             navegador.driver.switch_to.default_content(); sleep(0.5)
-            # bot.teclado.apertar("tab")
             context = navegador.encontrar("//html/body/div[2]/div[3]/div[2]/div[1]/div/div/div/iframe") #1
             navegador.alterar_frame(context)
 
@@ -494,10 +407,8 @@ def linhas_item_avulso(navegador, item):
                 item['resultado_processamento'] = item['erro']
                 return navegador, 'erro'
 
-            # navegador.driver.switch_to.parent_frame()
 
             navegador.driver.switch_to.default_content(); sleep(1)
-            # bot.teclado.apertar("tab")
             context = navegador.encontrar("//html/body/div[2]/div[3]/div[2]/div[1]/div/div/div/iframe") #1
             navegador.alterar_frame(context)
 
@@ -505,14 +416,8 @@ def linhas_item_avulso(navegador, item):
 
             departamento.select.select_by_visible_text(departamento_selec); sleep(0.5)
 
-
-        # btn_update.clicar()
-        # resposta, navegador = selec_item_avulso(navegador, item)
-        # if "Erro:" in resposta:
-        #     item['erro'] = resposta
-        #     return navegador, 'erro'
-
     return navegador, 'sucesso'
+
 
 def selec_item_avulso(navegador, valor_item):
     navegador.encontrar('//input[@id="PROMPPRODUTO"]').clicar()
@@ -532,7 +437,6 @@ def selec_item_avulso(navegador, valor_item):
         elemento.clicar(); sleep(0.3)
     except:
         erro = f'Erro: Codigo XML não disponível para seleção: {valor_item}'
-        # matar_chrome()
         return erro, navegador
 
     navegador.driver.switch_to.default_content(); sleep(1)
@@ -542,11 +446,9 @@ def selec_item_avulso(navegador, valor_item):
     navegador.encontrar('//input[@id="TRN_ENTER"]').clicar()
 
     elemento = navegador.encontrar("//table[@id='TABLEMAIN']//span[@id='gxErrorViewer'][.//div[text()]]")
-    #elemento.aguardar_visibilidade(15)
     resultado_final = elemento.texto
     logger.informar(f"Feedback associação pedido XML: { resultado_final }")
 
-    # navegador.voltar()
     navegador.encontrar('input#TRN_CANCEL').clicar()
     sleep(2)
     return 'continuar', navegador
@@ -558,12 +460,11 @@ def processo_nf_produto(navegador, item):
 
     navegador = selec_nf_dealer_cadastro(navegador, item, True)
     if navegador == None:
-        logger.informar('Avançando para próxima NF')
-        # criar_e_preencher_excel(WRITER, 'ERRO', [check, modo, 'SERA REPROCESSADA', 'INTERROMPIDA', 'ERRO: NF NÃO ENCONTRADA NO DEALER', dados_xml], ['CHECK', 'MODALIDADE', 'ID_PROCESSO', 'STATUS', 'MOTIVO', 'DADOS NF'])
-        return navegador, 'proxima'
+        logger.informar(f'Erro Cadastro: Nenhum resultado de NF encontrado depois de importar xml.')
+        item['resultado_processamento'] = 'Erro Cadastro: Nenhum resultado de NF encontrado depois de importar xml.'
+        return navegador, 'erro'
 
     sleep(2)
-    # return navegador, 'sucesso'
 
     linhas = navegador.procurar("//table[@id='GridintxmlContainerTbl']//tbody/tr")
     total_linhas = len(linhas)
@@ -577,7 +478,6 @@ def processo_nf_produto(navegador, item):
 
         retorno, navegador_ret = linhas_pedido(navegador, item)
         navegador = navegador_ret
-        # retorno = 'fim' ###
 
         if retorno == 'fim':
             break
@@ -593,7 +493,6 @@ def processo_nf_produto(navegador, item):
     except:
         logger.informar(f'NF já tratada. Sem botão de Processar')
         item['resultado_processamento'] = 'NF já tratada. Sem botão de Processar'
-        # matar_chrome()
         return navegador, "tratada"
 
     navegador.encontrar('select#vNOTAFISCAL_GRUPOMOVIMENTO').select.select_by_visible_text("Compra")
@@ -609,8 +508,6 @@ def processo_nf_produto(navegador, item):
 
         item['resultado_processamento'] = erro
 
-        # matar_chrome()
-
         return navegador, "erro"
 
     navegador.encontrar('input#NATOPE').clicar()
@@ -620,8 +517,6 @@ def processo_nf_produto(navegador, item):
     navegador.encontrar('input#CONFIRMAR').clicar()
 
     navegador.driver.switch_to.parent_frame(); sleep(0.5)
-    # frame = navegador.encontrar("") #1
-    #navegador.alterar_frame("//html/body/div[2]/div[3]/div[2]/div[1]/div/div/div/iframe")
 
     navegador.encontrar('input#TIPODOC').clicar()
     frame = navegador.encontrar('//html/body/div[4]/div[2]/iframe') #2
@@ -655,7 +550,6 @@ def processo_nf_produto(navegador, item):
     navegador.encontrar('input#IMGPROCESSAR').clicar() ###
 
     elemento = navegador.encontrar("//table[@id='TABLE1']//span[@id='gxErrorViewer'][.//div[text()]]")
-    #elemento.aguardar_visibilidade(15)
     resultado_final = elemento.texto
     logger.informar(f"Feedback final Cadastro: { resultado_final }")
 
@@ -688,14 +582,9 @@ def lancamento_nf(navegador, item):
 
 
     navegador.encontrar("input#vNOTAFISCAL_DATACHEGADA").limpar()
-    # navegador.encontrar("input#vNOTAFISCAL_DATACHEGADA").clicar()
     sleep(0.3)
-    # navegador.encontrar("input#vNOTAFISCAL_DATACHEGADA").digitar(item['data_chegada'])
 
     navegador.encontrar("input#vNOTAFISCAL_DATAMOVIMENTO").limpar()
-    # navegador.encontrar("input#vNOTAFISCAL_DATAMOVIMENTO").clicar()
-    # sleep(0.3)
-    # navegador.encontrar("input#vNOTAFISCAL_DATAMOVIMENTO").digitar(item['data_chegada'])
 
     campo_obs = navegador.encontrar("textarea#vNOTAFISCAL_OBSERVACAO")
     obs = campo_obs.texto
@@ -719,26 +608,36 @@ def lancamento_nf(navegador, item):
         if len(navegador.procurar("//table[@id='GridparcelaContainerTbl']/tbody/tr")) > 1:
             logger.informar('Parcelas já lançadas')
 
-        for i in range(1, int(item['quantidade_vencimentos'])+1):
-            if i>1:
-                elemento = navegador.encontrar('input#INSERT') ####
+        # ---------- NOVO: cálculo com Decimal ----------
+        qtd      = int(item['quantidade_vencimentos'])
+        total_nf = Decimal(str(item['valor']))
+        valor_base   = (total_nf / qtd).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+        valor_ultima = (total_nf - valor_base * (qtd - 1)).quantize(Decimal('0.01'))
+        logger.informar(f'Divisão: total={total_nf} qtd={qtd} base={valor_base} ultima={valor_ultima}')
+        # -----------------------------------------------
+
+        for i in range(1, qtd + 1):
+            if i > 1:
+                elemento = navegador.encontrar('input#INSERT')
                 logger.informar(f"clicando inserir")
                 elemento.clicar(); sleep(2)
 
-            elemento = navegador.encontrar('input#vTITULO_DATAVENCIMENTO_000'+str(i)) ####
-            logger.informar(f"Escrevendo Vencimento - {item[f"data_vencimento_{i}"]}")
+            elemento = navegador.encontrar('input#vTITULO_DATAVENCIMENTO_000'+str(i))
+            logger.informar(f"Escrevendo Vencimento - {item[f'data_vencimento_{i}']}")
             elemento.clicar(); sleep(0.3)
             elemento.digitar(item[f"data_vencimento_{i}"])
 
-            valor_parcela = f"{float(item['valor']) / int(item['quantidade_vencimentos']):.2f}"
-            logger.informar(f'Valor da Parcela {i} a ser digitado {valor_parcela}')
+            # ---------- NOVO: digitar SEMPRE (inclusive a última) ----------
+            valor_digitar = valor_ultima if i == qtd else valor_base
+            valor_str = f"{valor_digitar:.2f}"     
 
-            if i != int(item['quantidade_vencimentos']):
-                elemento = navegador.encontrar("input#vTITULO_VALOR_000"+str(i)) ####
-                logger.informar(valor_parcela)
-                elemento.limpar(); sleep(0.3)
-                elemento.clicar(); sleep(0.3)
-                elemento.digitar(valor_parcela)
+            logger.informar(f'Valor da Parcela {i}/{qtd} a ser digitado {valor_str}')
+
+            elemento = navegador.encontrar("input#vTITULO_VALOR_000"+str(i))
+            elemento.limpar(); sleep(0.3)
+            elemento.clicar(); sleep(0.3)
+            elemento.digitar(valor_str)
+            # -------------------------------------------------------------
 
             elemento = navegador.encontrar("select#vTITULO_TIPOTITULOCOD_000"+str(i))
             logger.informar(f"Escrevendo Tipo Titulo - {item["titulo"]}")
@@ -750,72 +649,7 @@ def lancamento_nf(navegador, item):
         elemento.clicar(); sleep(5)
 
         navegador.driver.switch_to.parent_frame(); sleep(2)
-        # navegador.alterar_frame("//html/body/div[2]/div[3]/div[2]/div[1]/div/div/div/iframe"); sleep(1)
         bot.teclado.apertar("tab"); sleep(2)
-
-
-    """elemento = navegador.encontrar('input#CONFIRMA')
-    logger.informar(f"Clicando Confirmar")
-    elemento.clicar()
-
-    try:
-        resultado_final = 'Mensagem Final Dealer:'
-
-        try:
-            "Buscando mensagem de alerta"
-            elemento = navegador.encontrar("//div[@id='DVELOP_CONFIRMPANELRETENCOESContainer_ConfirmPanel']/div[2]")
-            elemento.aguardar_visibilidade(15)
-            logger.informar(f"Resultado final: { elemento.texto }")
-            resultado_final += f'\n{elemento.texto}'
-
-            elemento = navegador.encontrar("//div[@id='DVELOP_CONFIRMPANELRETENCOESContainer_ConfirmPanel']/div[3]/span/button") ###
-            logger.informar(f"Clicando Confirmar")
-            elemento.clicar()
-        except:
-            pass
-        elemento = navegador.encontrar("//div[@id='DVELOP_CONFIRMPANELContainer_ConfirmPanel']/div[2]")
-        elemento.aguardar_visibilidade(25)
-        logger.informar(f"Resultado final: { elemento.texto }")
-        resultado_final += f'\n{elemento.texto}'
-
-        codigo_nf = re.search(r'(?<=Nota Fiscal código )\d+(?= e número)', resultado_final).group()
-        item['codigo_nf'] = codigo_nf
-
-        elemento = navegador.encontrar("//div[@id='DVELOP_CONFIRMPANELContainer_ConfirmPanel']/div[3]/span/button") ###
-        logger.informar(f"Clicando Confirmar")
-        elemento.clicar()
-
-        logger.informar(f"resultado_final: {resultado_final}")
-        item['resultado_lancamento'] = resultado_final
-        pass
-        return navegador, 'sucesso'
-
-
-    except:
-        resultado_final= 'MENSAGEM NA FINALIZAÇÃO DO DEALER: '
-
-        elementos = navegador.procurar('//span[@id="gxErrorViewer"]') ###
-        # logger.informar(f"{elementos}")
-
-        for i, elem in enumerate(elementos, 1):
-            logger.informar(f"--- Elemento erro {i} ---")
-
-            divs = elem.procurar(".//div")
-            if not divs:
-                logger.informar("Nenhuma mensagem de erro encontrada.")
-                continue
-
-            for j, div in enumerate(divs, 1):
-                texto = div.texto
-                logger.informar(f"Mensagem {i}-{j}: {texto}")
-                resultado_final += f'\n{texto}'
-
-        logger.informar(f"resultado_final: {resultado_final}")
-
-        resultado_final = resultado_final.strip().replace('\n', ' ')
-        item['resultado_lancamento'] = resultado_final
-        return navegador, 'erro'"""
-
     
     lista_rateio = obter_departamentos_com_rateio(item)
     logger.informar(f"{lista_rateio}")
@@ -843,8 +677,6 @@ def lancamento_nf(navegador, item):
                 elemento.hover(); sleep(0.3)
 
             elemento = navegador.encontrar("select#vNOTAFISCALRATEIODEP_DEPARTAMENTOCOD"); sleep(0.2)
-            # for opcao in elemento.select.options:
-            #     print(repr(opcao.text))
             logger.informar(f"selecionando Departamento rateio - {rateio_lan["texto_select"]}")
             elemento.clicar(); sleep(0.1)
             try: elemento.select.select_by_visible_text(rateio_lan["texto_select"]); sleep(10)
@@ -852,9 +684,7 @@ def lancamento_nf(navegador, item):
                 erro = f'Departamento {rateio_lan["texto_select"]} não disponível em Rateio.'
 
                 item['resultado_processamento'] = erro
-
                 return navegador, 'erro'
-
 
             elemento = navegador.encontrar("input#CONFIRMAR")
             logger.informar(f"Clicando Confirmar")
@@ -888,7 +718,6 @@ def lancamento_nf(navegador, item):
     logger.informar(f"Clicando Confirmar")
     elemento.clicar(); sleep(3)
 
-    # try:
     resultado_final = 'Mensagem Final Dealer:'
 
     try:
@@ -907,7 +736,6 @@ def lancamento_nf(navegador, item):
 
         navegador.alterar_timeout()
     elementos = navegador.procurar('//span[@id="gxErrorViewer"]') ###
-    # logger.informar(f"{elementos}")
 
     resultado_final = ''
     for i, elem in enumerate(elementos, 1):
@@ -932,9 +760,10 @@ def lancamento_nf(navegador, item):
     
     navegador.alterar_timeout()
 
+    item['codigo_nf'] = None 
     try:
         elemento = navegador.encontrar("//div[@id='DVELOP_CONFIRMPANELContainer_ConfirmPanel']/div[2]")
-        elemento.aguardar_visibilidade(25)
+        elemento.aguardar_visibilidade(120)
         resultado_final += f'\n{elemento.texto}'
 
         codigo_nf = re.search(r'(?<=Nota Fiscal código )\d+(?= e número)', resultado_final).group()
@@ -952,6 +781,14 @@ def lancamento_nf(navegador, item):
 
     resultado_final = resultado_final.strip().replace('\n', '  -  ')
     item['resultado_processamento'] = resultado_final
+
+    if not item.get('codigo_nf'):                               # >>> 3) guard final
+        item['resultado_processamento'] = (
+            (item['resultado_processamento'] or 'Painel de confirmação não apareceu em 120s')
+            + ' | SEM CÓDIGO DE NF - forçando erro'
+        )
+        logger.informar(f"SEM CÓDIGO DE NF - retornando erro")
+        return navegador, 'erro'
 
     if 'erro' in resultado_final.lower() or 'alerta' in resultado_final.lower(): return navegador, 'erro'
     else: return navegador, "sucesso"
@@ -1022,51 +859,6 @@ def _resolver_document_id(id_process, numero_nf=None, cnpj_fornecedor=None):
 
     return None
 
-
-
-'''def recuperar_doc_process(id_process, baixar = False):
-
-    url = f'https://app-api.holmesdoc.io/v1/processes/{id_process}/documents'
-
-    headers = {
-        "api_token": TOKEN,
-        "Content-Type": "application/json"
-    }
-
-
-    response = requests.get(url, headers=headers)
-    response.raise_for_status()
-    dados = response.json()
-    logger.informar(dados)
-
-    documento_id = dados["documents"][0]["document_id"]
-    logger.informar(documento_id)
-
-    for documento in dados["documents"]:  # MUDOU
-        nome = documento.get("file_name", "")  # MUDOU
-
-        if nome.lower().endswith(".xml"):  # MUDOU
-            documento_id = documento["document_id"]  # MUDOU
-            logger.informar(documento_id)
-
-            return tratar_documento(id_process, documento_id, baixar)
-
-
-
-
-def tratar_documento(id_process, id_doc, baixar):
-    caminho = f"C:\\dclick\\bots\\bot-lancamento-nfs-pecas-terceiros\\downloads\\{id_process}.xml"
-
-    url = acessar_documento(id_doc)
-    baixar_documento(caminho, url)
-
-    if baixar is True: return caminho
-
-    xml = extrator_xml.LerXML(str(caminho))
-    dados = xml.encontrar_dados_xml()
-    logger.informar(f"XML lido com sucesso: {dados}")
-
-    return dados'''
 
 
 def acessar_documento(id_doc):
@@ -1151,528 +943,6 @@ def encontrar_documento(numero_nf: str, cnpj_esperado: str) -> dict | None:
 
 
 
-def lancamento_nf_comp(navegador, item):
-
-    dados_nf = recuperar_doc_process(item['id_pro']) ### retorno modificado para utilização em outro local
-
-    navegador.atualizar()
-
-    if item['produto_consumo'] == 'Consumo (Itens de consumo interno)':
-        dclick.dealernet.menus.selecionar_opcao_menu(navegador, ["Nota Fiscal", "NF Entrada Item Avulso"], Localizadores_menus.PRODUTOS)
-        logger.informar('"Nota Fiscal", "NF Entrada Item Avulso" Selecionados em Produtos')
-
-    elif item['produto_consumo'] ==  'Estoque (Itens de estoque para revender)':
-        dclick.dealernet.menus.selecionar_opcao_menu(navegador, ["Nota Fiscal", "NF Entrada Produto"], Localizadores_menus.PRODUTOS)
-        logger.informar('"Nota Fiscal", "NF Entrada Produto" Selecionados em Produtos')
-
-    context = navegador.encontrar("//html/body/div[2]/div[3]/div[2]/div[1]/div/div/div/iframe") #1
-    navegador.alterar_frame(context)
-
-
-    #-------------------------
-    #sleep(9999)
-    elemento = navegador.encontrar("input#INSERT") #@
-    logger.informar(f"Clicando Inserir")
-    elemento.clicar()
-
-    elemento = navegador.encontrar("input#vNOTAFISCAL_SERIE") #@
-    logger.informar(f"Preenchendo - Serie")
-    elemento.limpar()
-    elemento.digitar(dados_nf["serie"])
-
-    elemento = navegador.encontrar("input#vNOTAFISCAL_NUMERO")#@
-    logger.informar(f"Preenchendo - NF")
-    elemento.limpar()
-    elemento.digitar(dados_nf["numero_nfe"])
-
-    hoje = datetime.now().strftime('%d%m%Y')
-
-    '''elemento = navegador.encontrar(Localizadores.INPUT_DATA_MOVIMENTO) ###
-    logger.informar(f"Preenchendo - Movimento")
-    elemento.clicar(); sleep(0.3)
-    #elemento.digitar(dados_nf["movimento"])###
-    elemento.digitar(hoje)'''
-
-
-    # elemento = navegador.encontrar("input#vNOTAFISCAL_DATACHEGADA") ###
-    # logger.informar(f"Preenchendo - Data de Chegada")
-    # elemento.clicar(); sleep(0.3)
-    # # elemento.digitar(dados_nf["data_chegada"])
-    # elemento.digitar(hoje)
-
-
-    elemento = navegador.encontrar("//img[@id='IMGPROMPTPESSOA']")
-    logger.informar(f"Preenchendo '{dados_nf["cnpj_fornecedor"]}' - Pessoa") #@
-    elemento.clicar(); sleep(1)
-    logger.informar(f"Abrindo janela pessoa")
-
-
-    context = navegador.encontrar("//html/body/div[4]/div[2]/iframe")
-    navegador.alterar_frame(context)
-
-    elemento = navegador.encontrar("input#vPESSOA_DOCIDENTIFICADORF")
-    logger.informar(f"Preenchendo - CNPJ")
-    elemento.clicar(); sleep(0.3)
-    elemento.digitar(dados_nf["cnpj_fornecedor"])
-
-    elemento = navegador.encontrar("input#IMGCONSULTAR")
-    logger.informar(f"Clicando Consultar")
-    elemento.clicar(); sleep(0.3)
-
-    try:
-        elemento = navegador.encontrar("input#vLINKSELECTION_0001")
-        logger.informar(f"Selecionando Fornecedor")
-        elemento.clicar(); sleep(0.3)
-
-    except:
-        resultado_final= f'Erro na seleção de Pessoa (fornecedor), opção não disponível: {dados_nf["cnpj_fornecedor"]}'
-
-        elementos = navegador.procurar("input#vLINKSELECTION_0001") ###
-        logger.informar(f"Erro selecionando Fornecedor")
-
-        for i, elem in enumerate(elementos, 1):
-            logger.informar(f"--- Elemento {i} ---")
-
-            divs = elem.procurar(".//div")
-            if not divs:
-                logger.informar("Nenhuma <div> encontrada.")
-                continue
-
-            for j, div in enumerate(divs, 1):
-                texto = div.texto.strip()
-                logger.informar(f"Div {j}: {texto}")
-                resultado_final += f'\n{texto}'
-
-        logger.informar(f"resultado_final: {resultado_final}")
-
-        item['resultado_processamento'] = resultado_final
-
-        return navegador, 'erro'
-
-    navegador.driver.switch_to.default_content(); sleep(1)
-    context = navegador.encontrar("//html/body/div[2]/div[3]/div[2]/div[1]/div/div/div/iframe")
-    navegador.alterar_frame(context); sleep(2)
-
-
-    elemento = navegador.encontrar("input#NATOPE") #@
-    logger.informar(f"Abrindo Natureza Operação")
-    elemento.clicar(); sleep(1)
-
-    context = navegador.encontrar("//html/body/div[4]/div[2]/iframe")
-    navegador.alterar_frame(context)
-
-    #opcao = dados_nf["natureza_operacao"]
-    elemento = navegador.encontrar("select#vNOTAFISCAL_NATUREZAOPERACAOCOD")
-    elemento.select.select_by_visible_text(item["natureza_de_operacao_servico"])
-    # select = Select(elemento)
-    # assert opcao in (opcao.text.upper() for opcao in select.options), f"Opção '{ opcao }' não encontrada"
-    # select.select_by_visible_text(opcao); sleep(0.3)
-
-    elemento = navegador.encontrar("input#CONFIRMAR")
-    elemento.clicar(); sleep(2)
-
-    navegador.driver.switch_to.default_content()
-    context = navegador.encontrar("//html/body/div[2]/div[3]/div[2]/div[1]/div/div/div/iframe")
-    navegador.alterar_frame(context); sleep(0.5)
-
-
-
-    elemento = navegador.encontrar("input#TIPODOC") #@
-    logger.informar(f"Tipo de Documento Operação")
-    elemento.clicar(); sleep(0.5)
-
-    context = navegador.encontrar("//html/body/div[4]/div[2]/iframe")
-    navegador.alterar_frame(context)
-
-    #opcao = dados_nf["natureza_operacao"]
-    elemento = navegador.encontrar("select#vNOTAFISCAL_TIPODOCUMENTOCOD")
-    try: elemento.select.select_by_visible_text('NF-E - NOTA FISCAL ELETRONICA')
-    except:
-        #elemento.select.select_by_visible_text('NF-E - NOTA FISCAL ELETRONICA')
-        resultado_final = 'Opção "NF-E - NOTA FISCAL ELETRONICA" não encontrada em tipo de documento'
-        logger.informar(f"resultado_final: {resultado_final}")
-
-        item['resultado_processamento'] = resultado_final
-
-        return navegador, 'erro'
-
-
-    elemento = navegador.encontrar("input#CONFIRMAR")
-    elemento.clicar()
-
-    navegador.driver.switch_to.default_content(); sleep(1)
-    context = navegador.encontrar("//html/body/div[2]/div[3]/div[2]/div[1]/div/div/div/iframe")
-    navegador.alterar_frame(context); sleep(2)
-
-
-    try:
-        clicou = False
-        logger.informar(f"Buscando //img[@id='IMGPROMPTCG']")
-
-        navegador.encontrar("//img[@id='IMGPROMPTCG']").aguardar_visibilidade(3)
-
-        navegador.encontrar("//img[@id='IMGPROMPTCG']").clicar(); sleep(1)
-        logger.informar(f"Abrindo janela Conta Gerencial")
-        clicou = True
-    except: pass
-
-    if clicou is True:
-        context = navegador.encontrar("//html/body/div[4]/div[2]/iframe")
-        navegador.alterar_frame(context); sleep(1)
-
-        elemento = navegador.encontrar("input#vCONTAGERENCIAL_DESCRICAO") #####
-        logger.informar(f"Preenchendo '{item["conta_gerencial"]}' - Conta Gerencial")
-        elemento.clicar(); sleep(0.3)
-        elemento.digitar(item["conta_gerencial"]); sleep(1)
-
-        try:
-            elemento = navegador.encontrar("input#vLINKSELECTION_0001")
-            logger.informar(f"Selecionando Conta Gerencial")
-            elemento.clicar(); sleep(2)
-
-        except:
-            erro = f'Conta Gerencial {item["conta_gerencial"]} não disponível para seleção.'
-
-            item['resultado_processamento'] = erro
-
-            return navegador, 'erro'
-
-        navegador.driver.switch_to.default_content(); sleep(0.3)
-        context = navegador.encontrar("//html/body/div[2]/div[3]/div[2]/div[1]/div/div/div/iframe")
-        navegador.alterar_frame(context); sleep(0.3)
-
-
-        elemento1 = navegador.encontrar("input#vNOTAFISCAL_CONTAGERENCIALCOD") #@
-        # elemento1.digitar(Keys.TAB)
-        elemento1.hover()
-        bot.teclado.apertar("tab") ###
-
-
-    '''elemento = navegador.encontrar(Localizadores.SELECT_GRUPO_MOVIMENTO) ###
-    logger.informar(f"Selecionando '{dados_nf["grupo_movimento"]}' em Grupo Movimento")
-    elemento.clicar()
-    elemento.digitar(dados_nf["grupo_movimento"])
-    bot.teclado.apertar("tab"); sleep(0.5)'''
-
-    logger.informar(f"Buscando Departamento")
-
-    departamento = de_para_holmes(item["centro_de_custo"])
-
-    elemento = navegador.encontrar("select#vNOTAFISCAL_DEPARTAMENTOCOD")  #@
-    logger.informar(f"Selecionando '{departamento}' em Departamento")
-    try:
-        elemento.select.select_by_visible_text(departamento.upper())
-    except:
-        # elemento.clicar()
-        # elemento.digitar(departamento)
-        resultado_final = f'Departamento não disponível para seleção no Dealer: {departamento.upper()}'
-
-        logger.informar(f"resultado_final: {resultado_final}")
-
-        item['resultado_processamento'] = resultado_final
-
-        return navegador, 'erro'
-
-    elemento = navegador.encontrar("select#vNOTAFISCAL_INDICADORPRESENCA") #@
-    logger.informar(f"Selecionando '{item["indicador_de_presenca"]}' em Indicador de PResença")
-    try:
-        elemento.select.select_by_visible_text(item["indicador_de_presenca"])
-        logger.informar(f"Indicador de Presença SELECIONADO")
-
-    except:
-        elemento.clicar()
-        elemento.digitar(item["indicador_de_presenca"]); sleep(0.3)
-        #bot.teclado.apertar("tab"); sleep(0.3)
-        logger.informar(f"Indicador de Presença DIGITADO")
-
-
-    try:
-        elementoc = navegador.encontrar("input#vNOTAFISCAL_CODIGOVERIFICACAO") #@
-        logger.informar(f"Preenchendo - Chave")
-        elementoc.hover(); sleep(0.3)
-        elementoc.limpar(); sleep(0.3)
-        elementoc.clicar(); sleep(0.3)
-        elementoc.digitar(dados_nf["chave_nf"])
-    except:
-        elementoc = navegador.encontrar("input#vNOTAFISCAL_CHAVENFE") #@
-        logger.informar(f"Preenchendo - Chave")
-        elementoc.hover(); sleep(0.3)
-        elementoc.limpar(); sleep(0.3)
-        elementoc.clicar(); sleep(0.3)
-        elementoc.digitar(dados_nf["chave_nf"])
-
-    elementod = navegador.encontrar("input#vNOTAFISCAL_DATAEMISSAOD") #@
-    logger.informar(f"Preenchendo - Data de Emissão {dados_nf["emissao"]}"); sleep(0.3)
-    elementod.clicar(); sleep(0.5)
-    elementod.digitar(dados_nf["emissao"])
-    #bot.teclado.apertar("tab"); sleep(1)
-
-    # condicao = "PARCELAS VARIADAS OUTRAS" if int(item['quantidade_vencimentos']) > 1 else dados_nf["condicao_pagamento"] #### solicitado tornar padrão
-    condicao = "PARCELAS VARIADAS OUTRAS"
-
-    elemento0 = navegador.encontrar("select#vNOTAFISCAL_CONDICAOPAGAMENTOCOD") #@
-    logger.informar(f"Selecionando '{condicao}' em Condição de Pagamento")
-    elemento0.clicar(); sleep(0.5)
-    elemento0.digitar(condicao)
-    bot.teclado.apertar("tab")
-    bot.teclado.apertar("tab"); sleep(3)
-
-    elemento1 = navegador.encontrar("input#vNOTAFISCAL_VALORTOTALDIGITADO") #@
-    logger.informar(f"Preenchendo '{dados_nf["valor_total"]}' - Valor Total")
-    elemento1.clicar(); sleep(0.5)
-    elemento1.limpar(); sleep(0.5)
-    elemento1.digitar(dados_nf["valor_total"]); sleep(0.2)
-    #bot.teclado.apertar("tab"); sleep(0.5)
-
-    elemento2 = navegador.encontrar("select#vAGENTECOBRADOR_CODIGO") ####
-    logger.informar(f"Escrevendo Agente - {dados_nf["agente"]}")
-    try: 
-        elemento2.hover()
-        elemento2.clicar(); sleep(0.3)
-    except: 
-        logger.informar('erro ao clicar')
-        dados_nf, resultado_final = buscar_erro(navegador, logger, dados_nf)
-        if resultado_final == 'erro':
-            return dados_nf, resultado_final
-    elemento2.digitar(dados_nf["agente"])
-    bot.teclado.apertar("tab")
-
-
-    # ---------------------------------------------
-
-
-    if item['produto_consumo'] == 'Consumo (Itens de consumo interno)':
-        navegador, resposta = item_avulso(navegador, dados_nf, item)
-        if resposta == 'erro':
-            return navegador, 'erro'
-
-    elif item['produto_consumo'] == 'Estoque (Itens de estoque para revender)':
-        navegador, resposta = item_produto(navegador, dados_nf, item)
-        if resposta == 'erro':
-            return navegador, 'erro'
-
-    navegador.driver.switch_to.parent_frame(); sleep(2)
-    context = navegador.encontrar("//html/body/div[2]/div[3]/div[2]/div[1]/div/div/div/iframe")
-    navegador.alterar_frame(context); sleep(1)
-
-
-    descricao = str(re.sub(r'\s+', ' ', dados_nf["descricao"][:120]).strip())
-    descricao = descricao.replace("chr(36)", "$")
-    descricao_limpa = descricao.replace(r'\n', ' ')
-    for c in '''\/*?:"'<>|''':
-        descricao_limpa = descricao_limpa.replace(c, '')
-    descricao_limpa = f'PROCESSO HOLMES: {item["id_pro"]} \n\n{descricao_limpa}'
-
-    elemento = navegador.encontrar("textarea#vNOTAFISCAL_OBSERVACAO")
-    logger.informar(f"Escrevendo Observação - {descricao_limpa}")
-    #elemento.clicar()
-    elemento.digitar(f'{descricao_limpa}')
-
-
-    if int(item['quantidade_vencimentos'])>1:
-
-        elemento = navegador.encontrar("input#PARCELA")
-        logger.informar(f"Clicando Parcelas")
-        elemento.hover(); sleep(1)
-        elemento.clicar(); sleep(2)
-
-
-        context = navegador.encontrar("//html/body/div[4]/div[2]/iframe")
-        navegador.alterar_frame(context); sleep(1)
-        bot.teclado.apertar("tab")
-
-        for i in range(1, int(item['quantidade_vencimentos'])+1):
-            if i>1:
-                elemento = navegador.encontrar("input#INSERT") ####
-                logger.informar(f"clicando inserir")
-                elemento.clicar(); sleep(2)
-
-            elemento = navegador.encontrar("input#vTITULO_DATAVENCIMENTO_000"+str(i)) ####
-            logger.informar(f"Escrevendo Vencimento - {item[f"data_vencimento_{i}"]}")
-            elemento.clicar(); sleep(0.3)
-            elemento.digitar(item[f"data_vencimento_{i}"])
-            bot.teclado.apertar("tab"); sleep(1)
-
-            elemento = navegador.encontrar("input#vTITULO_VALOR_000"+str(i)) ####
-            logger.informar(f"Escrevendo valor - {float(item["valor"])/int(item['quantidade_vencimentos'])}")
-            elemento.limpar(); sleep(0.3)
-            elemento.clicar(); sleep(0.3)
-            elemento.digitar(f"{float(item['valor']) / int(item['quantidade_vencimentos']):.2f}")
-            bot.teclado.apertar("tab"); sleep(1)
-
-            elemento = navegador.encontrar("select#vTITULO_TIPOTITULOCOD_000"+str(i))
-            logger.informar(f"Escrevendo Tipo Titulo - {dados_nf["titulo"]}")
-            elemento.select.select_by_visible_text(dados_nf["titulo"])
-            bot.teclado.apertar("tab"); sleep(1)
-
-        elemento = navegador.encontrar("input#BTNCONFIRMAR")
-        logger.informar(f"Clicando Confirmar")
-        elemento.hover(); sleep(1)
-        elemento.clicar(); sleep(3)
-
-        navegador.driver.switch_to.parent_frame(); sleep(2)
-        #navegador.alterar_frame("//html/body/div[2]/div[3]/div[2]/div[1]/div/div/div/iframe"); sleep(1)
-        bot.teclado.apertar("tab"); sleep(2)
-
-        # navegador.driver.switch_to.parent_frame(); sleep(2)
-        # iframes = navegador.procurar("//iframe")
-        # for iframe in iframes:
-        #     navegador.alterar_frame(None)
-        #     navegador.alterar_frame(iframe)
-
-    else:
-        '''elemento = navegador.encontrar(Localizadores.INPUT_VENCIMENTO_PARCELA) ####
-        logger.informar(f"Escrevendo Vencimento - {dados_nf["vencimento"]}")
-        elemento.clicar(); sleep(0.3)
-        elemento.digitar(dados_nf["vencimento"])
-        bot.teclado.apertar("tab"); sleep(1)
-
-        elemento = navegador.encontrar(Localizadores.SELECT_TIPO_TITULO)
-        logger.informar(f"Escrevendo Tipo Titulo - {dados_nf["titulo"]}")
-        elemento.select.select_by_visible_text(dados_nf["titulo"])'''
-
-        pass
-
-
-    #navegador.driver.switch_to.parent_frame(); sleep(5) ###
-    #navegador.alterar_frame("//html/body/div[2]/div[3]/div[2]/div[1]/div/div/div/iframe"); sleep(1)
-    #bot.teclado.apertar("tab"); sleep(2)
-
-    #return True, True###
-
-
-    lista_rateio = obter_departamentos_com_rateio(item)
-    logger.informar(f"{lista_rateio}")
-
-    if lista_rateio:
-        elemento = navegador.encontrar("input#RATEIO") ###
-        logger.informar(f"Clicando Rateio")
-        elemento.clicar(); sleep(1)
-
-        for i, rateio_lan in enumerate(lista_rateio):
-
-            elemento = navegador.encontrar("input#IMGINSERT") ###
-            logger.informar(f"Clicando INSERIR")
-            elemento.clicar(); sleep(2)
-
-            if i != len(lista_rateio) - 1:
-                elemento = navegador.encontrar("input#vNOTAFISCALRATEIODEP_PERCENTUAL")
-                logger.informar(f"Digitando Valor rateio - {rateio_lan["valor"]}")
-                elemento.limpar(); sleep(0.3)
-                elemento.clicar(); sleep(0.3)
-                elemento.digitar(str(rateio_lan["valor"]).replace('.',','))
-            else:
-                elemento = navegador.encontrar("input#vNOTAFISCALRATEIODEP_PERCENTUAL")
-                logger.informar(f"Ultimo Rateio, preenchendo valor automatico - {rateio_lan["valor"]}")
-                elemento.hover(); sleep(0.3)
-
-            elemento = navegador.encontrar("select#vNOTAFISCALRATEIODEP_DEPARTAMENTOCOD"); sleep(0.2)
-            # for opcao in elemento.select.options:
-            #     print(repr(opcao.text))
-            logger.informar(f"selecionando Departamento rateio - {rateio_lan["texto_select"]}")
-            elemento.clicar(); sleep(0.1)
-            try: elemento.select.select_by_visible_text(rateio_lan["texto_select"]); sleep(10)
-            except:
-                erro = f'Departamento {rateio_lan["texto_select"]} não disponível em Rateio.'
-
-                item['resultado_processamento'] = erro
-
-                return navegador, 'erro'
-
-
-            elemento = navegador.encontrar("input#CONFIRMAR")
-            logger.informar(f"Clicando Confirmar")
-            elemento.clicar(); sleep(1)
-
-            navegador.alterar_timeout(3)
-            erros = navegador.procurar('span#gxErrorViewer div')
-            if erros:
-                textos = 'ERRO NO LANÇAMENTO DO RATEIO:'
-                textos += " | ".join([erro.texto for erro in erros])
-                logger.informar(f'Erros na tela: {textos}')
-
-                elemento = navegador.encontrar("input#FECHAR")
-                logger.informar(f"Clicando Fechar")
-                elemento.clicar(); sleep(3)
-
-                item['resultado_processamento'] = textos
-
-                navegador.alterar_timeout()
-                return navegador, 'erro'
-            navegador.alterar_timeout()
-
-            pass
-
-        elemento = navegador.encontrar("input#FECHAR")
-        logger.informar(f"Clicando Fechar")
-        elemento.clicar(); sleep(3)
-
-
-    elemento = navegador.encontrar("input#CONFIRMA") ###
-    logger.informar(f"Clicando Confirmar")
-    elemento.clicar(); sleep(3)
-
-    # try:
-    resultado_final = 'Mensagem Final Dealer:'
-
-    try:
-        navegador.alterar_timeout(10)
-        elemento = navegador.encontrar("//div[@id='DVELOP_CONFIRMPANELRETENCOESContainer_ConfirmPanel']/div[2]")
-        logger.informar(f"Resultado final: { elemento.texto }")
-        resultado_final += f'\nALERTA - {elemento.texto}\n'
-
-        elemento = navegador.encontrar("//div[@id='DVELOP_CONFIRMPANELRETENCOESContainer_ConfirmPanel']/div[3]/span/button") ###
-        logger.informar(f"Clicando Confirmar")
-        elemento.clicar()
-    except:
-        pass
-
-        '''navegador.alterar_timeout(20)
-        elemento = navegador.encontrar("//div[@id='DVELOP_CONFIRMPANELContainer_ConfirmPanel']/div[2]")
-        logger.informar(f"Resultado final: { elemento.texto }")
-        resultado_final += f'\n{elemento.texto}'
-
-        codigo_nf = re.search(r'(?<=Nota Fiscal código )\d+(?= e número)', resultado_final).group()
-        dados_nf['codigo_nf'] = codigo_nf
-
-        elemento = navegador.encontrar("//div[@id='DVELOP_CONFIRMPANELContainer_ConfirmPanel']/div[3]/span/button") ###
-        logger.informar(f"Clicando Confirmar")
-        elemento.clicar()
-        navegador.alterar_timeout()
-
-        logger.informar(f"resultado_final: {resultado_final}")
-
-        item['resultado_processamento'] = resultado_final
-
-        return navegador, 'erro'
-
-    except:'''
-        
-    navegador.alterar_timeout()
-    elementos = navegador.procurar('//span[@id="gxErrorViewer"]') ###
-    # logger.informar(f"{elementos}")
-
-    for i, elem in enumerate(elementos, 1):
-        logger.informar(f"--- Elemento erro {i} ---")
-
-        divs = elem.procurar(".//div")
-        if not divs:
-            logger.informar("Nenhuma mensagem de erro encontrada.")
-            continue
-
-        for j, div in enumerate(divs, 1):
-            texto = div.texto
-            logger.informar(f"Mensagem {i}-{j}: {texto}")
-            resultado_final += f'\n{texto}'
-
-    logger.informar(f"resultado_final: {resultado_final}")
-
-    resultado_final = resultado_final.strip().replace('\n', ' ')
-    item['resultado_processamento'] = resultado_final
-
-    if 'erro' in resultado_final.lower() or 'alerta' in resultado_final.lower(): return navegador, 'erro'
-    else: return navegador, "sucesso"
-
 
 
 def selec_item_dealer(navegador, item):
@@ -1720,15 +990,6 @@ def item_avulso(navegador, dados_nf, item):
 
     for item_avulso_nf in dados_nf['itens']:
 
-        # quantidade_total = 0
-        # descricoes = []
-
-        # for item_nf in dados_nf['itens']:
-        #     quantidade_total += float(item_nf['quantidade'])
-        #     descricoes.append(item_nf['descricao'])
-
-        # descricoes = '\n'.join(descricoes)
-
         retorno, resposta = selec_item_dealer(navegador, item)
         if resposta == 'erro':
             return navegador, 'erro'
@@ -1756,46 +1017,12 @@ def item_avulso(navegador, dados_nf, item):
                 linha.encontrar("[id^='vLINKSELECTION_']").clicar()
                 sleep(2)
                 break
-        # elemento = navegador.encontrar("input#vLINKSELECTION_0001")
-        # elemento.clicar(); sleep(2)
         logger.informar(f"Selecionando Item Avulso")
 
         navegador.driver.switch_to.default_content()
         context = navegador.encontrar("//html/body/div[2]/div[3]/div[2]/div[1]/div/div/div/iframe")
         navegador.alterar_frame(context); sleep(0.8)
         bot.teclado.apertar("tab")
-
-        # elemento = navegador.encontrar("input#CONFIRMAR") #@
-        # logger.informar(f"Clicando Confirmar")
-        # elemento.clicar(); sleep(2)
-
-        '''navegador.encontrar('img#IMGPROMPTCG').clicar()
-
-        frame = navegador.encontrar('//html/body/div[4]/div[2]/iframe') #2
-        navegador.alterar_frame(frame)
-
-        logger.informar(f"Selecionando Conta Gerencial: {item['conta_gerencial']}")
-        navegador.encontrar('input#vCONTAGERENCIAL_DESCRICAO').limpar()
-        navegador.encontrar('input#vCONTAGERENCIAL_DESCRICAO').digitar(item['conta_gerencial']); sleep(2)
-
-        try:
-            elemento = navegador.encontrar('input#vLINKSELECTION_0001')
-            elemento.hover(); sleep(0.5)
-            logger.informar(f"Clicando Conta Gerencial")
-            elemento.clicar()
-        except:
-            logger.informar(f"Conta Gerencial não localizada: {item['conta_gerencial']}")
-            item['erro'] = f"Conta Gerencial não localizada: {item['conta_gerencial']}"
-            return navegador, 'erro'
-
-        # navegador.driver.switch_to.parent_frame()
-
-        navegador.driver.switch_to.default_content(); sleep(1)
-        # bot.teclado.apertar("tab")
-        context = navegador.encontrar("//html/body/div[2]/div[3]/div[2]/div[1]/div/div/div/iframe") #1
-        navegador.alterar_frame(context)'''
-
-
 
         try:
 
@@ -1807,11 +1034,9 @@ def item_avulso(navegador, dados_nf, item):
             sleep(1)
             elemento = navegador.encontrar('//textarea[@name="vNOTAFISCALITEM_OBSERVACAO"]')
             logger.informar(f"Escrevendo Descrição - {descricao_limpa}")
-            #logger.informar(f"Escrevendo Descrição - {item["id_pro"]}")
             elemento.limpar()
             elemento.clicar()
             elemento.digitar(str(descricao_limpa))
-            #elemento.digitar(f'PROCESSO HOLMES: {item["id_pro"]}')
 
         except:
             resultado_final= 'ERRO AO CERREGAR DEALER'
@@ -1838,58 +1063,6 @@ def item_avulso(navegador, dados_nf, item):
 
             return navegador, 'erro'
 
-        '''if dados_nf["nbs_fornecedor"] != None:
-            nbs_formatado = f"{dados_nf["nbs_fornecedor"][0]}.{dados_nf["nbs_fornecedor"][1:5]}.{dados_nf["nbs_fornecedor"][5:7]}.{dados_nf["nbs_fornecedor"][7:9]}"
-
-            try:
-                elemento = navegador.encontrar(Localizadores.LINK_SELEC_NBS)
-                elemento.clicar(); sleep(2)
-                logger.informar(f"Abrindo janela NBS")
-
-                context = navegador.encontrar("//html/body/div[4]/div[2]/iframe")
-                navegador.alterar_frame(context); sleep(2)
-
-                elemento = navegador.encontrar(Localizadores.INPUT_NBS) #@ ### VERIFICAR
-                logger.informar(f"Preenchendo '{dados_nf["nbs_fornecedor"]}' - NBS")
-                elemento.clicar()
-                elemento.digitar(dados_nf["nbs_fornecedor"]); sleep(1)
-
-                # elemento = navegador.encontrar(Localizadores.BTN_TIPO_SERVICO) ###
-                # logger.informar(f"Selecionando Tipo Serviço")
-                # elemento.clicar(); sleep(0.8)
-
-                try:
-                    elemento = navegador.encontrar("input#vLINKSELECTION_0001")
-                    elemento.clicar(); sleep(2)
-                    logger.informar(f"Selecionando Item Avulso")
-                except:
-
-                    erro = f'NBS {dados_nf["nbs_fornecedor"]} não disponível para seleção.'
-
-                    dados_nf['resultado'] = erro
-
-                    logger.informar(f"Encerrando Navegador")
-                    navegador.driver.quit()
-                    navegador.driver.service.stop()
-
-                    return dados_nf, erro
-
-
-                navegador.driver.switch_to.default_content()
-                context = navegador.encontrar("//html/body/div[2]/div[3]/div[2]/div[1]/div/div/div/iframe")
-                navegador.alterar_frame(context); sleep(0.8)
-                bot.teclado.apertar("tab")
-
-            except:
-
-                elemento = navegador.encontrar(Localizadores.SELECT_NBS) #@
-                # except: elemento = navegador.encontrar(Localizadores.SELECT_NBS) #@
-                logger.informar(f"Selecionando '{dados_nf["nbs_fornecedor"]}' em NBS")
-                elemento.clicar()
-                #elemento.digitar(dados_nf["nbs_fornecedor"]) ###
-                elemento.digitar(nbs_formatado) ###
-                bot.teclado.apertar("tab"); sleep(1)'''
-
         navegador.encontrar("select#vNOTAFISCALITEM_PROCEDENCIACOD").select.select_by_visible_text('0-NACIONAL, EXCETO AS INDICADAS NOS CÓDIGOS 3 A 5'); sleep(0.5)
 
         elemento = navegador.encontrar("input#vNOTAFISCALITEM_QTDE") #@
@@ -1907,10 +1080,8 @@ def item_avulso(navegador, dados_nf, item):
         elemento = navegador.encontrar("select#vNOTAFISCALITEM_UNIDADECOD") #@
         try: elemento.select.select_by_visible_text('UNIDADE'); sleep(0.5)
         except:
-            #elemento.limpar()
             elemento.clicar()
             elemento.digitar("UNIDADE")
-            # elemento.digitar(item_avulso_nf["unidade"])
             bot.teclado.apertar("tab"); sleep(1)
         logger.informar(f"Escrevendo Unidade - UNIDADE")
 
@@ -1970,10 +1141,8 @@ def item_produto(navegador, dados_nf, item):
             item['erro'] = f"Conta Gerencial não localizada: {item['conta_gerencial']}"
             return navegador, 'erro'
 
-        # navegador.driver.switch_to.parent_frame()
 
         navegador.driver.switch_to.default_content(); sleep(1)
-        # bot.teclado.apertar("tab")
         context = navegador.encontrar("//html/body/div[2]/div[3]/div[2]/div[1]/div/div/div/iframe") #1
         navegador.alterar_frame(context)
 
@@ -2083,31 +1252,11 @@ def confirmar_nf(navegador, item):
     dclick.dealernet.menus.selecionar_opcao_menu(navegador, ["Fluxo"], Localizadores_menus.ADMINISTRACAO)
 
     sleep(5)
-    '''iframes = navegador.procurar("//iframe")
-    for iframe in iframes:
-        attrs = iframe.atributos
-        logger.informar(attrs)
-    for iframe in iframes:
-
-        sleep(0.2)
-        try:
-            navegador.encontrar("//input[contains(@id,'vWORKFLOWSUBJECTF')]").aguardar_visibilidade(5)
-            elemento = navegador.encontrar("//input[contains(@id,'vWORKFLOWSUBJECTF')]")
-            elemento.digitar(f'%{item['numero_da_nota']}')
-            logger.informar('foi')
-
-
-        except Exception as e:
-            logger.informar(e)
-            # navegador.alterar_frame(None)
-            navegador.driver.switch_to.parent_frame()
-            navegador.alterar_frame(iframe)'''
 
     navegador.driver.switch_to.parent_frame()
     context = navegador.encontrar("//html/body/div[2]/div[3]/div[2]/div[1]/div/div/div/iframe") #1
     navegador.alterar_frame(context)
 
-    # navegador.encontrar("//input[contains(@id,'vWORKFLOWSUBJECTF')]").digitar(f'29425')
     navegador.encontrar("//input[contains(@id,'vWORKFLOWSUBJECTF')]").digitar(f'%{item['numero_da_nota']}')
 
 
@@ -2119,7 +1268,6 @@ def confirmar_nf(navegador, item):
     for i, iframe in enumerate(iframes):
         sleep(1)
         logger.informar(i)
-        # navegador.alterar_frame(None)
         try:
             navegador.encontrar("//span[contains(., 'Nota Fiscal de Entrada')]/ancestor::tr[1]//input[@title='Seleciona Fluxo']").clicar()
             break
@@ -2173,7 +1321,7 @@ def importar_xml(navegador, item):
     )
     logger.informar(f'Arquivo salvo em: {caminho}')
 
-    navegador.encontrar('input#IMAGE1').clicar()
+    navegador.encontrar('input#IMAGE1').clicar(); sleep(0.5)
     navegador.encontrar('input#IMAGE2').clicar()
 
     
@@ -2185,9 +1333,9 @@ def importar_xml(navegador, item):
     input_arquivo = navegador.encontrar('input[type="file"]')  # ajuste o seletor se houver mais de um
     input_arquivo.digitar(caminho)
 
-    navegador.driver.switch_to.parent_frame(); sleep(0.3)
+    navegador.driver.switch_to.parent_frame(); sleep(1)
 
-    navegador.encontrar('input#TRN_ENTER').aguardar_clicavel(30); sleep(0.3)
+    navegador.encontrar('input#TRN_ENTER').aguardar_clicavel(30); sleep(1)
     navegador.encontrar('input#TRN_ENTER').clicar()
     navegador.encontrar('input#TRN_CANCEL').clicar()
 
@@ -2235,9 +1383,8 @@ def selec_nf_dealer_cadastro(navegador, item, importar = False):
         if int(len(linhas)) == 0:
             navegador.alterar_timeout()
             if importar is False:
-                erro = f'Erro: Nenhum resultado de NF encontrado'
+                erro = f'Erro: Nenhum resultado de NF encontrado depois de importar xml.'
                 logger.informar(erro)
-                # matar_chrome()
 
                 return None
             else:
@@ -2286,8 +1433,14 @@ def selec_nf_dealer_cadastro(navegador, item, importar = False):
             navegador.encontrar("#IMGPAGENEXT").clicar()
             logger.informar('Clicando proxima pagina')
 
-    if encontrada is False:
+    if encontrada is False and importar is not False:
         return importar_xml(navegador, item)
+
+    else:
+        erro = f'Erro: Nenhum resultado de NF encontrado depois de importar xml.'
+        logger.informar(erro)
+
+        return None
 
     pass
 
@@ -2378,7 +1531,6 @@ def selec_nf_dealer_lancamento(navegador, nf, valor_nf, produto_consumo, item):
 
     return navegador, None
 
-    pass
 
 
 def buscar_erro_entrada_nf(navegador, item):
@@ -2389,11 +1541,15 @@ def buscar_erro_entrada_nf(navegador, item):
         textos += " | ".join([erro.texto for erro in erros])
         logger.informar(f'Erros na tela: {textos}')
 
-        elemento = navegador.encontrar("input#FECHAR")
-        logger.informar(f"Clicando Fechar")
-        elemento.clicar(); sleep(3)
+        try:
+            elemento = navegador.encontrar("input#FECHAR")
+            logger.informar(f"Clicando Fechar")
+            elemento.clicar(); sleep(3)
+        except:
+            logger.informar(f"Sem botão Fechar")
 
         item['resultado_processamento'] = textos
+        item['erro'] = textos
 
         navegador.alterar_timeout()
         return navegador, 'erro'
@@ -2512,33 +1668,6 @@ def linhas_pedido(navegador, item):
 
 
 
-def resgatar_processos_holmes():
-    NOME_BOT = 'Lançamento_de_Nfs_de_Serviço_no_Dealer'
-
-    processos = src.ProcessoWebhook.obter_processos_servico()
-    #processos = [[processo.holmes.id, processo.webhook.id_webhook] for processo in processos]
-    # processos = [
-    #     processos_webhook(processo)
-    # for processo in processos]
-
-    processos = [
-        resultado
-        for processo in processos
-        if (resultado := processos_webhook(processo)) is not None
-    ]
-
-    # bot.logger.informar(f"Encontrado '{len(processos)}' processos(s) de serviço: {processos}")
-    # if not processos: return dclick.email.notificar_email_simples(
-    #     NOME_BOT, "sucesso",
-    #     "Fluxo executado com sucesso",
-    #     "Nenhum processo encontrado"
-    # )
-
-
-    return processos
-
-
-
 
 def separar_empresa_filial(cnpj, busca = None):
 
@@ -2629,4 +1758,3 @@ def separar_empresa_filial(cnpj, busca = None):
         return mapa[cnpj]
     except KeyError:
         return ('erro', 'erro')
-        #raise ValueError(f"CNPJ não mapeado: {cnpj}")
